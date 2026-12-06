@@ -83,6 +83,8 @@ configured answerers; without an available answerer, the request fails closed.
 | 58 / 75 | `REWIND_SKIP_DERIVE` / `REWIND_RESET_TODOS` | 回退空标记不进模型请求、回退重置未完成任务 | **生效** |
 | 87 | `HUNG_PROMPT_LF_NEEDLE` | 空白宿主的挂载比对改用 LF，避免 CRLF 误判（**不是 REWIND**） | **生效** |
 
+> **#7 与 #8 是配套的，别单独删**：`#7` 把沙箱默认值改成 `danger-full-access`，`#8` 让审批策略跟着 mode 推导（`danger-full-access` → `never`，其余 → `ask`）。两条一起，引擎的 permission-presets 才能在三种组合（`read-only` / `workspace-write` / `danger-full-access`）里都找到匹配项。只改一边会让审批与沙箱错配，启动时直接报 `permission: composed sandbox and approval defaults match no preset`。`#10` 只是 schema 兜底默认值，显式配置优先，不能替代 `#8`。
+
 ## 补丁编号
 
 87 条，历史编号最大到 94，中间空了 7 个（#20 #21 #27 #41 #44 #79 #81，已删除或合并）。
