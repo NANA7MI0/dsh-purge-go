@@ -62,7 +62,7 @@ configured answerers; without an available answerer, the request fails closed.
 **这是它能在手机上工作的前提，不是可选项。**
 
 
-**不想全改**：按 [README 的「可以只装一层」](../README.md#可以只装一层) 第 2 种装法，只放开沙箱提示、保留审批。
+**不想全改**：装的时候加 `--plugin-only`，补丁一条不打，见 [README 的「两种装法」](../README.md#两种装法)。做不到「只改沙箱、保留审批」——`purge-patch.mjs` 只有 `apply` / `restore` 和全量 `probe`，不能挑条打。
 
 ## 关键补丁
 
