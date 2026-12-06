@@ -171,6 +171,22 @@ cd ~/dsh-purge-go && sh install.sh
 
 参数表、分步截图、一条条手动敲的完整命令、以及从 0.5.x 之前升上来的注意事项，都在 [安装细节](docs/install.md)。
 
+### iOS
+
+iPhone 上跑不了 `install.sh`（没有可用的 git、也碰不到插件目录），要走 registry：
+
+```
+plugin_manager install_bundle
+  target   = dsh-go-purge@0.7.9
+  registry = https://nana7mi0.github.io/dsh-purge-go/
+```
+
+**必须先知道一条**：iOS 的引擎随 App 打包、装在 App 内部，**补丁层用不了**，
+只有注入层和各工具可用。装完后去 `设置 › 权限 › 当前对话` 选「完全权限」，
+效果接近于补上那一层。
+
+安装步骤、与安卓的差别、面板按钮说明：[iOS 说明](docs/ios.md)。
+
 ### 装完重启引擎
 
 补丁要重启引擎才生效。**不用敲命令：从屏幕最底下往上划一下，把 App 的卡片划掉，再点图标打开即可。** Android 上没有服务管理，把进程杀掉再开就是这个效果。**关键是「划掉」**——只按返回键退到桌面不算，那样界面收起来了、引擎还在内存里跑着，插件不会重新加载。
@@ -480,7 +496,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 82 个文件 / 约 1.3 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
+| 体积 | 83 个文件 / 约 1.3 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键注入」和「点还原」会不会被拦）：
 
