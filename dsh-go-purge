@@ -107,8 +107,8 @@
       ],
       "dist": {
         "tarball": "https://nana7mi0.github.io/dsh-purge-go/dsh-go-purge-0.8.0.tgz",
-        "shasum": "a603f6c40edd79da3e547ae99b71093962141021",
-        "integrity": "sha512-PW28pgPUXkRp8RAvgiwVkJa1fxnces+FlwdawEDp+PaIETSJKcra+1x8nKz/P/EXV44QqcbhNN5Ms+2zYCvAjA=="
+        "shasum": "90338e398218d349e224615ca05da43bab5a9f07",
+        "integrity": "sha512-ByKG7Hx1oQxkh7ynRVOaV5L1kqlRkkN65+JFR5vD/sdzP9olL3DHxcOf9AxcPqgD6rFUa6k8SL8cjf+dQpnBfg=="
       }
     }
   }
