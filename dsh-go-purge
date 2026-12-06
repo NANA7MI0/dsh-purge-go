@@ -1,0 +1,22 @@
+{
+  "name": "dsh-go-purge",
+  "dist-tags": {
+    "latest": "0.7.8"
+  },
+  "versions": {
+    "0.7.8": {
+      "name": "dsh-go-purge",
+      "version": "0.7.8",
+      "description": "dsh-go 的破甲插件：注入层 + 补丁层",
+      "main": "lib/index.js",
+      "type": "module",
+      "dist": {
+        "tarball": "https://github.com/NANA7MI0/dsh-purge-go/releases/download/v0.7.8/dsh-go-purge-0.7.8.tgz",
+        "shasum": "f01c341b0e48467ea91647a72ce4ba9647c4d434",
+        "integrity": "sha512-xOLJAyWeVLxOLpDeRtUt/yVlYnebI1hHpQwo2uPeH8z5fufa7BjLBFRd7ktvRKHPHi6nZFYHgVPQHlq71xSgDA==",
+        "fileCount": 82,
+        "unpackedSize": 1300000
+      }
+    }
+  }
+}
