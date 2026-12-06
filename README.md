@@ -173,12 +173,17 @@ cd ~/dsh-purge-go && sh install.sh
 
 ### iOS
 
-iPhone 上跑不了 `install.sh`（没有可用的 git、也碰不到插件目录），要走 registry：
+iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也碰不到插件目录。
+**必须让能操作这台手机的 AI 助手来装。**
+
+把下面这一整段复制，发给它（代码块右上角有复制按钮，一次拿全）：
 
 ```
-plugin_manager install_bundle
-  target   = dsh-go-purge@0.7.9
-  registry = https://nana7mi0.github.io/dsh-purge-go/
+帮我装一个插件，用自定义 registry：
+  registry: https://nana7mi0.github.io/dsh-purge-go/
+  target:   dsh-go-purge@0.7.9
+
+装完告诉我版本号，并跑一次 purge_status 把结果给我看。
 ```
 
 **必须先知道一条**：iOS 的引擎随 App 打包、装在 App 内部，**补丁层用不了**，
