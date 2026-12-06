@@ -39,6 +39,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 | [troubleshooting.md](troubleshooting.md) | 已知限制、App 起不来的三种救法、App 更新后重打补丁、报障模板 |
 | [redteam.md](redteam.md) | 配套红队插件（独立 bundle）的装法、验证与已知上游 bug |
 | [history-scrub.md](history-scrub.md) | 历史清洗（补丁层第 87 条）：判断有多严、什么时候不生效、怎么关、怎么确认在跑 |
+| [ios.md](ios.md) | iOS 上怎么装、为什么补丁层用不了、能用什么、面板只剩哪几个按钮 |
 
 ## 文件结构
 
@@ -46,7 +47,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 
 ```
 docs/             截图 3 张（panel-status.jpg 面板 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
-                  + 说明 8 份（install / tools / patches / states / restore / troubleshooting / structure / redteam）
+                  + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
 lib/              注入层与原生界面：27 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   asset-table.json  正文密文（原始 md 不进仓库，解出来的办法见 docs/tools.md）
   backup-files.js   备份缺哪些文件（prepare 与 topup 共用这一份，别再造第二份）
@@ -76,7 +77,7 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 .gitignore        排除 backup-*/ 、patch-probe.json 这类运行时产物
 ```
 
-合计 **82 个文件、约 1.3 MB**（`git ls-files` 全量，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
+合计 **83 个文件、约 1.3 MB**（`git ls-files` 全量，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
 
 **运行时才会出现的（不进 git，`ls` 能看到别以为多了）：**
 
