@@ -55,7 +55,7 @@ export function detectRoot(explicit) {
   for (const c of candidates) if (fs.existsSync(c)) return c;
   // 加一句人话：iOS 等嵌入式运行时上这个错误是常态，不是装错了。
   // 只多一截括号，CLI 和工具返回都能看懂，不影响 --root 的用法。
-  throw new Error("cannot locate @deepseek-ai; pass --root <dir>（这台机器的引擎可能是 App 内置运行时，那就没有源码补丁的落点）");
+  throw new Error("cannot locate @deepseek-ai; pass --root <dir>（iOS 版引擎在 App 内部，补丁层用不了；注入层不受影响）");
 }
 
 export function listPkgs(root) {
