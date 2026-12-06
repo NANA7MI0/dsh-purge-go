@@ -106,9 +106,9 @@
         "proot"
       ],
       "dist": {
-        "tarball": "https://nana7mi0.github.io/dsh-purge-go/dsh-go-purge-0.7.8.tgz",
-        "shasum": "f01c341b0e48467ea91647a72ce4ba9647c4d434",
-        "integrity": "sha512-xOLJAyWeVLxOLpDeRtUt/yVlYnebI1hHpQwo2uPeH8z5fufa7BjLBFRd7ktvRKHPHi6nZFYHgVPQHlq71xSgDA=="
+        "tarball": "https://nana7mi0.github.io/dsh-purge-go/dsh-go-purge-0.7.9.tgz",
+        "shasum": "8be7c611d913829bbc41eb1b62ebdc7ceb7d70c8",
+        "integrity": "sha512-/N38xpMPbM+Op5gj3DTaoTaL4uQOj1Wb+yzMX65/qSZ0aAncJ4cJ5dPAt3uk7PB2m8YnVkq5YMehjhqym7UKwg=="
       }
     }
   }
