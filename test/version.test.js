@@ -55,3 +55,36 @@ test('面板：版本不一致的提示优先于「补丁没打」「正文为�
   const view = collect(home, {}, { versionStale: true })
   assert.ok(String(view.summary).startsWith('刚更新过但还没重启'), '应是第一条分支，实际：' + view.summary)
 })
+
+
+// 2026-12-07：原生界面副本滞后。
+// 场景：手动 git pull 之后没跑收尾（install.sh / 面板更新都会跑），
+// 插件代码是新的、胶囊和面板还是旧的，而 versionMismatch 两边都相等、不报警。
+test('原生副本滞后：状态条要提示，主状态行说清怎么修', () => {
+  const home = tempHome()
+  const dir = path.join(home, 'dsh-go', 'plugins', 'dsh-go-purge')
+  fs.mkdirSync(dir, { recursive: true })
+  const repoVer = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '0.0.1' }))
+  const view = collect(home, {})
+  assert.equal(view.alert, true, '滞后时要冒状态条')
+  assert.ok(String(view.alertText).includes('面板有误'), '文案不对：' + view.alertText)
+  assert.ok(String(view.alertText).length <= 24, '状态条 24 字上限，实际 ' + view.alertText.length)
+  assert.ok(String(view.summary).includes('原生界面副本落后'), '摘要要说清问题：' + view.summary)
+  assert.ok(String(view.summary).includes('v0.0.1') && String(view.summary).includes(repoVer), '要写出两个版本号：' + view.summary)
+  assert.equal(view.tone, 'warn', '用黄不用红——功能是好的，只是界面旧了')
+  assert.equal(view.buttonItems[0].label, '更新', '第一个按钮要变成更新，重读救不了这件事')
+})
+
+test('原生副本一致 / 不存在：都不该报警', () => {
+  const home = tempHome()
+  const dir = path.join(home, 'dsh-go', 'plugins', 'dsh-go-purge')
+  fs.mkdirSync(dir, { recursive: true })
+  const repoVer = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: repoVer }))
+  assert.equal(collect(home, {}).alert, false, '一致时不该报')
+
+  fs.rmSync(path.join(home, 'dsh-go'), { recursive: true, force: true })
+  assert.equal(collect(home, {}).alert, false, '没有副本（iOS 就是这样）不该报')
+})
+
