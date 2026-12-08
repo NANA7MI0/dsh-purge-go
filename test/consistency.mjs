@@ -190,10 +190,19 @@ console.log('\n【4】状态词与按钮文案')
 console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
 {
   const code = read('lib/dshgo.js')
-  const docsAll = ['README.md', 'docs/tools.md', 'docs/states.md', 'docs/troubleshooting.md']
-    .filter((f) => fs.existsSync(f))
-    .map(read)
-    .join('\n')
+  // 全部文档一起查，不再挑子集。
+  //
+  // 之前只查 4 份（README / tools / states / troubleshooting），理由是
+  // 「restore.md、patches.md 讲操作步骤，不是因为文案」——但界面文案一旦改，
+  // 任何一份文档都可能说过它，漏掉哪份都是「说法和实际不一致」。
+  // 宁可多扫一遍，也不要人工判断「这份要不要查」。
+  //
+  // 排除 CHANGELOG：它按规则只记录历史现象，旧版本的说法本来就该保持原样。
+  const docFilesAll = [
+    'README.md',
+    ...fs.readdirSync('docs').filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f),
+  ].filter((f) => fs.existsSync(f))
+  const docsAll = docFilesAll.map(read).join('\n')
 
   // ① 按钮名：代码里出现的每个 label，文档里都要有
   //    「正在…」是过程态（点下去到返回之间显示的），不是按钮名，跳过
@@ -216,9 +225,16 @@ console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
   //
   // 加新功能时往这张表里加一行，就能让面板和文档对上。
   const FEATURE_WORDS = [
-    '临时目录', '重装', '持久位置',
-    '补丁', '注入', '还原补丁', '一键注入', '开关注入',
-    '重启', '更新', '原生界面', '历史清洗',
+    // 安装位置相关
+    '临时目录', '重装', '持久位置', '内存盘', '持久目录',
+    // 两层状态
+    '补丁', '注入', '还原补丁', '一键注入', '开关注入', '注入层', '补丁层',
+    // 动作
+    '重启', '更新', '重读', '划掉 App',
+    // 界面载体
+    '原生界面', '胶囊', '状态条', '面板',
+    // 功能
+    '历史清洗', '题材分类', '变体',
   ]
   const summaryText = [...code.matchAll(/summary\s*=\s*([\s\S]{0,600}?)\n\s*(?:} else|\}|$)/g)]
     .map((m) => m[1])
@@ -230,7 +246,9 @@ console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
     hitWords.push(w)
     if (!docsAll.includes(w)) { fail('面板文案提到「' + w + '」，但文档里一次都没出现'); badWord++ }
   }
-  if (badWord === 0) pass('面板提到 ' + hitWords.length + ' 个功能词，文档里都有：' + hitWords.join('/'))
+  if (badWord === 0) {
+    pass('面板提到 ' + hitWords.length + ' 个功能词，' + docFilesAll.length + ' 份文档里都有：' + hitWords.join('/'))
+  }
 }
 
 console.log('\n【5】工具名与命令')
