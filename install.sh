@@ -50,6 +50,38 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# ── 装在内存盘上必然坏，先搬到持久目录 ────────────────────────────
+#
+# /tmp 是 tmpfs，重启就清空。第 4 步会把仓库路径写进 profile
+# （link:/tmp/dsh-purge-go），清空之后那条软链悬空，App 启动读不到插件——
+# 用户看到的是「胶囊突然没了」，而且不知道原因。
+#
+# 第 2 步的原生目录是一律复制、不受影响，所以只有 profile 这条链接会坏。
+# 与其拒绝安装让用户自己搬，不如直接搬完再继续：他不知道 /tmp 是什么。
+case "$HERE" in
+  /tmp/*|/dev/shm/*|/var/tmp/*|/run/*)
+    SAVE="$HOME/dsh-purge-go"
+    printf '\n  ⚠ 安装在临时目录：%s\n' "$HERE" >&2
+    printf '    这是内存盘，重启就清空，插件随后失效。\n' >&2
+    if [ "$DRY" = "1" ]; then
+      printf '    （预演模式不搬运；真正安装时会自动搬到 %s）\n\n' "$SAVE" >&2
+    else
+      printf '    自动搬到 %s 再继续。\n\n' "$SAVE" >&2
+      mkdir -p "$SAVE" || { printf '✖ 建不了 %s\n' "$SAVE" >&2; exit 1; }
+      # 用 tar 管道而不是 cp -a：proot 里 cp -a 设置属性会刷一屏
+      # Permission denied（文件其实复制成功了），而且 cp 返回非零会误判成失败。
+      # tar 不做扩展属性，也不在乎那些权限位。
+      if ! (cd "$HERE" && tar cf - .) | (cd "$SAVE" && tar xf -) 2>/dev/null; then
+        # tar 不可用时退到 cp -R（不带 -a，同样不碰属性）
+        cp -R "$HERE/." "$SAVE/" 2>/dev/null || true
+      fi
+      [ -f "$SAVE/install.sh" ] || { printf '✖ 复制到 %s 失败\n' "$SAVE" >&2; exit 1; }
+      # exec 换过去，后面的 arg 原样传：用户敲的 --dry / --profile 不丢
+      exec sh "$SAVE/install.sh" "$@"
+    fi
+    ;;
+esac
+
 say() { printf '%s\n' "$*"; }
 
 # ── 读机器可读结果行 ────────────────────────────────────────────────
