@@ -16,3 +16,4 @@ assets/categories.json
 
 # npm pack 产物，别提交
 *.tgz
+dsh-go-purge
