@@ -177,6 +177,62 @@ console.log('\n【4】状态词与按钮文案')
   }
 }
 
+// 2026-12-09：用户可见文案全量对账。
+//
+// 上一轮只核了状态条那几句。但「加了状态条/加了按钮/换了面板文案」时，
+// 仓库里提到它的地方可能不止一处——README 一段、docs 一段、CHANGELOG 一段，
+// 改漏哪处都是「说法和实际不一致」。这条把按钮名与面板文案也拉进来。
+//
+// 分两档，故意的：
+//   逐字核：按钮名、状态条——它们短、稳定，抄进文档不费力，不一致就是错
+//   只核关键词：面板 summary——长句，要求逐字抄进 README 会把 README 写成一堆代码，
+//               所以退一步，只查它提到的关键词在文档里出现过没有
+console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
+{
+  const code = read('lib/dshgo.js')
+  const docsAll = ['README.md', 'docs/tools.md', 'docs/states.md', 'docs/troubleshooting.md']
+    .filter((f) => fs.existsSync(f))
+    .map(read)
+    .join('\n')
+
+  // ① 按钮名：代码里出现的每个 label，文档里都要有
+  //    「正在…」是过程态（点下去到返回之间显示的），不是按钮名，跳过
+  //    「补丁」是 metric 的 label，不是按钮，但它出现在文档里，一并核
+  const labels = [...code.matchAll(/label: '([^']{2,8})'/g)]
+    .map((m) => m[1])
+    .filter((s) => !s.startsWith('正在'))
+  let badLabel = 0
+  for (const s of new Set(labels)) {
+    if (!docsAll.includes(s)) { fail('按钮/标签「' + s + '」代码里有、文档里没写'); badLabel++ }
+  }
+  if (badLabel === 0) pass('按钮与标签 ' + new Set(labels).size + ' 个，文档里都有')
+
+  // ② 面板 summary：只在它提到具体功能时才核
+  //
+  // 拆整句做关键词匹配试过，28 处误报——自然语言里「一次搞定」「想用补丁层就点」
+  // 这种说法文档不会原样出现。改成只认一张固定的名词表：
+  // 面板里说了「临时目录」，文档里就必须有「临时目录」这个词；
+  // 至于「重启就没了」怎么说、说几遍，不核。
+  //
+  // 加新功能时往这张表里加一行，就能让面板和文档对上。
+  const FEATURE_WORDS = [
+    '临时目录', '重装', '持久位置',
+    '补丁', '注入', '还原补丁', '一键注入', '开关注入',
+    '重启', '更新', '原生界面', '历史清洗',
+  ]
+  const summaryText = [...code.matchAll(/summary\s*=\s*([\s\S]{0,600}?)\n\s*(?:} else|\}|$)/g)]
+    .map((m) => m[1])
+    .join('')
+  let badWord = 0
+  const hitWords = []
+  for (const w of FEATURE_WORDS) {
+    if (!summaryText.includes(w)) continue
+    hitWords.push(w)
+    if (!docsAll.includes(w)) { fail('面板文案提到「' + w + '」，但文档里一次都没出现'); badWord++ }
+  }
+  if (badWord === 0) pass('面板提到 ' + hitWords.length + ' 个功能词，文档里都有：' + hitWords.join('/'))
+}
+
 console.log('\n【5】工具名与命令')
 {
   const toolsSrc = read('lib/tools.js')
