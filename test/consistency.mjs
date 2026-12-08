@@ -187,6 +187,17 @@ console.log('\n【4】状态词与按钮文案')
 //   逐字核：按钮名、状态条——它们短、稳定，抄进文档不费力，不一致就是错
 //   只核关键词：面板 summary——长句，要求逐字抄进 README 会把 README 写成一堆代码，
 //               所以退一步，只查它提到的关键词在文档里出现过没有
+// 全部文档，共用的列表。
+//
+// 放进块里会变成块作用域——「参数对账」那组也用它，于是报 docFilesAll is not defined
+// （实测踩过）。放模块级，两组共享。
+//
+// 排除 CHANGELOG：它按规则只记录历史现象，旧版本的说法本来就该保持原样。
+const docFilesAll = [
+  'README.md',
+  ...fs.readdirSync('docs').filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f),
+].filter((f) => fs.existsSync(f))
+
 console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
 {
   const code = read('lib/dshgo.js')
@@ -198,10 +209,6 @@ console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
   // 宁可多扫一遍，也不要人工判断「这份要不要查」。
   //
   // 排除 CHANGELOG：它按规则只记录历史现象，旧版本的说法本来就该保持原样。
-  const docFilesAll = [
-    'README.md',
-    ...fs.readdirSync('docs').filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f),
-  ].filter((f) => fs.existsSync(f))
   const docsAll = docFilesAll.map(read).join('\n')
 
   // ① 按钮名：代码里出现的每个 label，文档里都要有
@@ -249,6 +256,69 @@ console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
   if (badWord === 0) {
     pass('面板提到 ' + hitWords.length + ' 个功能词，' + docFilesAll.length + ' 份文档里都有：' + hitWords.join('/'))
   }
+}
+
+// 2026-12-09：参数与子命令对账。
+//
+// 上一组核的是「有没有提到这个词」，这组核的是「每个取值都写全了没有」。
+// 漏一个 enum 值，用户照着敲就报错——比如 purge_prompt 的 action 少了 map，
+// 文档里就查不到「按模型指定变体」怎么用。
+console.log('\n【参数对账】enum 取值与子命令 ↔ 文档')
+{
+  const code = read('lib/tools.js')
+  // 用全部文档，不只 tools.md——install.sh 的参数写在 docs/install.md 里，
+  // 只查 tools.md 会把已有的说明误判成「没写」
+  const docs = docFilesAll.map(read).join('\n')
+
+  // ① 工具的 enum 取值
+  //    形如 action: { type: 'string', enum: ['show', 'set', ...] }
+  //    逐个值在 docs/tools.md + README 里找；找不到就是文档漏了
+  let badEnum = 0
+  let enumCount = 0
+  for (const m of code.matchAll(/enum: \[([^\]]+)\]/g)) {
+    const values = m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean)
+    // 往前找最近的一个 name: 'xxx'，作为报错时的工具名
+    const before = code.slice(0, m.index)
+    const owner = [...before.matchAll(/name: '(purge_[a-z_]+)'/g)].pop()
+    const tool = owner ? owner[1] : '某个工具'
+    for (const v of values) {
+      enumCount++
+      // 只认被反引号包起来的，避免把正文里的普通词算进去
+      if (!docs.includes('`' + v + '`')) {
+        fail(tool + ' 的取值「' + v + '」文档里没写成 `' + v + '`')
+        badEnum++
+      }
+    }
+  }
+  if (badEnum === 0) pass('工具 enum 共 ' + enumCount + ' 个取值，文档里都写全了')
+
+  // ② install.sh 的参数
+  //    从 case 分支里抠 --xxx，逐个在 README + docs/install.md 里找
+  const sh = read('install.sh')
+  // 只认 case 分支里的参数（形如 "    --dry)"），不认调用子命令时传的
+  // （--out、--root、--backup 是 purge-patch.mjs 的参数，不是 install.sh 的）
+  const flags = [...new Set([...sh.matchAll(/^\s+(--[a-z][a-z-]+)[)|]/gm)].map((m) => m[1]))]
+  let badFlag = 0
+  for (const f of flags) {
+    if (!docs.includes(f)) { fail('install.sh 支持 ' + f + '，文档里没提'); badFlag++ }
+  }
+  if (badFlag === 0) pass('install.sh 参数 ' + flags.length + ' 个，文档里都有：' + flags.join(' '))
+
+  // ③ purge-patch.mjs 的三个子命令
+  const cli = read('patches/purge-patch.mjs')
+  const subs = ['probe', 'apply', 'restore'].filter(
+    (s) => cli.includes("'" + s + "'") || cli.includes('"' + s + '"') || cli.includes('cmd === "' + s + '"'),
+  )
+  let badSub = 0
+  for (const s of subs) {
+    // 和 enum 一样要求反引号：裸词太容易从别处蹭到
+    // （docs 里「restore」这个词在讲备份还原时会自然出现，不能算说明了子命令）
+    if (!docs.includes('`' + s + '`')) {
+      fail('purge-patch.mjs 有子命令 ' + s + '，文档里没写成 `' + s + '`')
+      badSub++
+    }
+  }
+  if (badSub === 0) pass('CLI 子命令 ' + subs.length + ' 个，文档里都有')
 }
 
 console.log('\n【5】工具名与命令')
