@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { RUNNING_VERSION, diskVersion, versionMismatch } from '../lib/version.js'
-import { collect } from '../lib/dshgo.js'
+import { collect, buildView, isTempPath } from '../lib/dshgo.js'
 
 function tempHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-go-ver-'))
@@ -88,3 +88,47 @@ test('原生副本一致 / 不存在：都不该报警', () => {
   assert.equal(collect(home, {}).alert, false, '没有副本（iOS 就是这样）不该报')
 })
 
+
+// 2026-12-09：插件装到内存盘时的两种状态。
+// 场景：模型图省事把仓库 clone 到 /tmp，install.sh 或手动 link 都指向那边。
+test('装在临时目录：面板只剩警告 + 重装，状态条提示重装', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tmp-plugin-'))
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tmp-home-'))
+  fs.mkdirSync(path.join(home, 'dsh-purge'), { recursive: true })
+  fs.writeFileSync(path.join(home, 'dsh-purge', 'state.json'), JSON.stringify({ enabled: true }))
+  fs.mkdirSync(path.join(home, 'profiles', 'web'), { recursive: true })
+  // profile 指向自己 = 还没重装
+  fs.writeFileSync(
+    path.join(home, 'profiles', 'web', 'package.json'),
+    JSON.stringify({ dependencies: { 'dsh-go-purge': 'link:' + root } }),
+  )
+  const view = buildView(home, root)
+  assert.equal(view.children.length, 2, '只该有 callout + actions，实际 ' + view.children.length)
+  assert.deepEqual(view.children.map((c) => c.type), ['callout', 'actions'])
+  fs.rmSync(root, { recursive: true, force: true })
+  fs.rmSync(home, { recursive: true, force: true })
+})
+
+test('重装跑完、App 没重开：面板只剩一句话，没有按钮', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tmp-plugin-'))
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tmp-home-'))
+  fs.mkdirSync(path.join(home, 'profiles', 'web'), { recursive: true })
+  // profile 已经指向持久目录 = 重装改过了
+  fs.writeFileSync(
+    path.join(home, 'profiles', 'web', 'package.json'),
+    JSON.stringify({ dependencies: { 'dsh-go-purge': 'link:/root/dsh-purge-go' } }),
+  )
+  const view = buildView(home, root)
+  assert.equal(view.children.length, 1, '只该有 callout，实际 ' + view.children.length)
+  assert.equal(view.children[0].type, 'callout')
+  fs.rmSync(root, { recursive: true, force: true })
+  fs.rmSync(home, { recursive: true, force: true })
+})
+
+test('临时目录判断：前缀相同的正常目录不能误判', () => {
+  assert.equal(isTempPath('/tmp/x'), true)
+  assert.equal(isTempPath('/dev/shm/x'), true)
+  assert.equal(isTempPath('/var/tmp/x'), true)
+  assert.equal(isTempPath('/root/x'), false)
+  assert.equal(isTempPath('/tmpfoo'), false, '/tmpfoo 不是 /tmp 下面')
+})

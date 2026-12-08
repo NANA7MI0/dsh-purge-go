@@ -42,9 +42,11 @@ console.log('\n【1】版本号')
 
 console.log('\n【2】面板描述（三块 + 四个按钮）')
 {
-  const view = buildView()
   const expectButtons = ['重读', '一键注入', '开关注入']
   const home = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'cons-'))
+  // 先建 home 再建视图：buildView 要读 profile 判断「重装是否跑完」，
+  // 不传 home 就会读真实的那份，本机装法一变测试结果就飘。
+  const view = buildView(home)
   fs.mkdirSync(path.join(home, 'dsh-purge'), { recursive: true })
   fs.writeFileSync(path.join(home, 'dsh-purge', 'state.json'), JSON.stringify({ enabled: true }))
   const data = collect(home, { aiRoot: ENGINE })

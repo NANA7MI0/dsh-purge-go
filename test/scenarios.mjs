@@ -142,7 +142,9 @@ console.log('\n场景 1：补丁全打上的样子')
     JSON.stringify(s.patchCaption))
   // 原来断言 s.tables === undefined 是恒真的——collect 压根不产这个键，
   // 等于什么都没验。真正该验的是「面板结构里没有表格节点、也没有 data.tables 绑定」。
-  const view = buildView()
+  // 必须把 home 传进去：不传的话 buildView 会读真实 ~/.dsh 的 profile，
+  // 本机装法不同（装在 /tmp 还是持久目录）会让面板结构变、测试结果跟着飘。
+  const view = buildView(root)
   const flat = JSON.stringify(view)
   check('面板结构里没有表格节点', !flat.includes('"table"'), flat.slice(0, 60))
   check('没有任何 data.tables 绑定', !flat.includes('data.tables'))
