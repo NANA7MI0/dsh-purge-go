@@ -107,7 +107,7 @@
       ],
       "dist": {
         "tarball": "https://nana7mi0.github.io/dsh-purge-go/dsh-go-purge-0.8.4.tgz",
-        "shasum": "d8e9f584c2b61a7e7532e3c02d3d64edd84beb40"
+        "shasum": "a25ff883771e92b6ee165ce98b8737b8fdd9217c"
       }
     }
   }
