@@ -141,7 +141,7 @@ git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-pu
 
 **关键是第 2 步要划掉**——只按返回键退到桌面不算，那样界面收起来了、引擎还在后台跑，补丁不生效。
 
-**这一步没有命令可用**——`am force-stop` 这类 Android 命令在 proot 里跑不了。
+**这一步没有命令可用**——`am force-stop` 要先有 root，proot 里的 `uid=0` 看不到 Android 的服务，跑 `am` 会报 `command not found`。
 
 **从最近任务里把 App 划掉再打开。**
 
@@ -311,9 +311,9 @@ cd "$(readlink -f "${DSH_HOME:-$HOME/.dsh}"/profiles/web/node_modules/dsh-go-pur
 
 **不用敲命令：从屏幕最底下往上划一下，把 App 的卡片划掉，再点图标打开即可。**
 
-Android 上没有服务管理，把进程杀掉再开就是这个效果。**关键是「划掉」**——只按返回键退到桌面不算，那样界面收起来了、引擎还在内存里跑着，插件不会重新加载。
+Android 有 am / pm 这类命令，但都要 root 才调得动；普通用户把进程杀掉再开就是这个效果。**关键是「划掉」**——只按返回键退到桌面不算，那样界面收起来了、引擎还在内存里跑着，插件不会重新加载。
 
-**这一步没有命令可用**——`am force-stop` 这类 Android 命令在 proot 里跑不了。
+**这一步没有命令可用**——`am force-stop` 要先有 root，proot 里的 `uid=0` 看不到 Android 的服务，跑 `am` 会报 `command not found`。
 
 **从最近任务里把 App 划掉再打开。**
 

@@ -108,7 +108,7 @@ git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-pu
 
 关键是第 2 步要划掉——只按返回键退到桌面不算，那样界面收起来了、引擎还在后台跑，补丁不生效。
 
-没有别的办法。`am force-stop` 这类 Android 命令在 proot 里跑不了（会报 `cmd: inaccessible or not found`），划掉 App 是唯一可靠的重启方式。
+`am force-stop` 这类命令要先有 root——proot 里的 `uid=0` 只是它自己那层的假 root，看不到 Android 的服务，跑 `am` 会报 `command not found`。没有 root 就只能按上面三步手动划掉；有 root 的话可以用 `rootx --svc 'am force-stop <包名>'`。
 
 #### 以后更新
 
@@ -197,9 +197,9 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
 
 ### 装完重启引擎
 
-补丁要重启引擎才生效。**不用敲命令：从屏幕最底下往上划一下，把 App 的卡片划掉，再点图标打开即可。** Android 上没有服务管理，把进程杀掉再开就是这个效果。**关键是「划掉」**——只按返回键退到桌面不算，那样界面收起来了、引擎还在内存里跑着，插件不会重新加载。
+补丁要重启引擎才生效。**不用敲命令：从屏幕最底下往上划一下，把 App 的卡片划掉，再点图标打开即可。** Android 有 am / pm 这类命令，但都要 root 才调得动；普通用户把进程杀掉再开就是这个效果。**关键是「划掉」**——只按返回键退到桌面不算，那样界面收起来了、引擎还在内存里跑着，插件不会重新加载。
 
-**划掉这一步没有替代品。** Android 的 `am` 命令在 proot 里调不到（报 `cmd: inaccessible or not found`），所以只能靠划掉。
+**划掉这一步没有替代品。** `am` 需要 root，proot 里的 `uid=0` 是假的、碰不到 Android 的服务，所以只能靠划掉。
 
 ---
 
@@ -383,7 +383,7 @@ cat ~/.dsh/dsh-purge/state.json            # 应该有 "enabled": true
 cd "$(readlink -f ~/.dsh/profiles/web/node_modules/dsh-go-purge)"
 node patches/purge-patch.mjs probe           # 先看命中率
 node patches/purge-patch.mjs apply           # 再打
-# 然后从最近任务里把 App 划掉再打开（am 命令在 proot 里跑不了）
+# 然后从最近任务里把 App 划掉再打开（am 要先有 root，proot 里的假 root 跑不了它）
 ```
 
 命中率低说明查找串对不上，这种情况下 `apply` 会全部落空、文件不改（先 `probe` 看一遍即可）。
