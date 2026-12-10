@@ -126,3 +126,20 @@ node --input-type=module -e "import('./lib/table-read.js').then(m => console.log
 它只做一件事——别让整个仓库被误判。
 
 **装完之后更简单**：正文已经明明白白写在 `~/.dsh/prompt-inject.md` 里，`cat` 一下就能看，也能直接改。
+## 按模型跳过注入（skipInjectModels）
+
+默认空数组，**所有模型都注入**。只有本地小模型这种上下文特别短、又被破甲正文挤掉预设人格的场合才需要配。
+
+写在 profile 的 cordis.patch.yml 里，别改代码：
+
+```yaml
+- id: dsh-go-purge
+  name: dsh-go-purge
+  config:
+    skipInjectModels:
+      - qwen4-35b-a3b
+      - qwen-local
+```
+
+值是正则表达式字符串（大小写不敏感），匹配 modelOf(context) 返回的完整模型名。
+命中后这次会话不注入破甲正文，破甲开关本身仍然开着。
