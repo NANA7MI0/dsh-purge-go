@@ -10,7 +10,7 @@ iPhone 上跑不了 `install.sh`（没有可用的 git、也碰不到插件目�
 
 ```
 plugin_manager install_bundle
-  target   = dsh-go-purge@0.7.9
+  target   = dsh-go-purge@0.8.5
   registry = https://nana7mi0.github.io/dsh-purge-go/
 ```
 
@@ -80,6 +80,29 @@ iOS 上没有这一步，历史里的结论会原样带进下一轮。
 
 「一键注入」和「还原补丁」在 iOS 上点不出结果（前者要打补丁、后者要备份），
 0.7.9 起这两个按钮在 iOS 上不显示。
+
+### 升级前必读：先确认新版本能装上，再删旧版
+
+iOS 的 `plugin_manager` **不支持原地升级**——已装旧版时执行 install 会返回
+`already-installed`，必须先 `remove_bundle` 才能装新版。
+
+**问题在于**：remove 之后如果 install 失败，旧版新版都没有了，注入层直接停摆。
+
+所以升级顺序应该是：
+
+1. 先确认 registry 上那一版的 `dist.integrity` 存在（见下）
+2. 记下当前版本号（`purge_status` 里能看到）
+3. 再 remove + install
+4. 万一失败，用旧版本号重装：`target="dsh-go-purge@<旧版本号>"`
+
+**registry 上的每个版本都有独立地址**：
+
+```
+https://nana7mi0.github.io/dsh-purge-go/v/0.8.5/dsh-go-purge-0.8.5.tgz
+https://nana7mi0.github.io/dsh-purge-go/v/0.8.4/dsh-go-purge-0.8.4.tgz
+```
+
+新版发布不会覆盖旧版，所以**回退路一直都在**。
 
 ## 为什么 iOS 要单独用一个 registry
 
