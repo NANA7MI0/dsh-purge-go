@@ -184,7 +184,7 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
 ```
 帮我装一个插件，用自定义 registry：
   registry: https://nana7mi0.github.io/dsh-purge-go/
-  target:   dsh-go-purge@0.7.9
+  target:   dsh-go-purge@0.8.5
 
 装完告诉我版本号，并跑一次 purge_status 把结果给我看。
 ```
