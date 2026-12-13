@@ -1,6 +1,6 @@
 # 历史清洗
 
-> 这是补丁层第 87 条的说明。它改的不是执行配置，而是**每轮请求里那段对话历史**。
+> 这是补丁层第 94 条的说明。它改的不是执行配置，而是**每轮请求里那段对话历史**。
 
 ## 它解决什么
 
@@ -95,7 +95,7 @@ grep scrub ~/.dsh/dsh-purge/native-diag.log | tail -3
 
 ```sh
 # 补丁在不在（App 更新会重装引擎包、把它冲掉）
-grep -c 'history scrub hook' /opt/dsh/node_modules/@deepseek-ai/dsh-session/lib/index.js
+grep -c 'history scrub hook' /opt/dsh/node_modules/@deepseek-ai/dsh-session-store/lib/index.js
 
 # 原生目录里是不是新版
 grep -c 'latin > cjk' ~/.dsh/dsh-go/plugins/dsh-go-purge/lib/scrub.js

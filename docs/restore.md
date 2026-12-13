@@ -1,6 +1,6 @@
 # 还原引擎：完整命令
 
-> 原 README 的「15. 还原引擎（备份还在 / 备份没了）」整章。补丁打的是 `/opt/dsh/node_modules/@deepseek-ai/` 下的 41 个包，还原有两条路，取决于**你手上还有没有 apply 时生成的备份**。
+> 原 README 的「15. 还原引擎（备份还在 / 备份没了）」整章。补丁打的是 `/opt/dsh/node_modules/@deepseek-ai/` 下的 42 个包，还原有两条路，取决于**你手上还有没有 apply 时生成的备份**。
 > README 的「卸载与还原」一章只留最短路径。
 
 ## 有备份：用 restore
@@ -48,7 +48,7 @@ npm install --force
 
 ### 方案 B：只重装确定被改的包
 
-不想动整个 `node_modules` 的话，只覆盖被改的那 41 个：
+不想动整个 `node_modules` 的话，只覆盖被改的那 42 个：
 
 ```sh
 # 先确认引擎版本（从任一包读）
@@ -56,14 +56,14 @@ V=$(node -p "require('/opt/dsh/node_modules/@deepseek-ai/dsh-base/package.json')
 # 例如 0.2.2-rc.1
 
 for P in dsh-acp-app dsh-agent-instructions dsh-agent-loop dsh-api-session-controller dsh-app-boot \
-         dsh-base dsh-client-connection dsh-client-ui-chat dsh-client-ui-conversation dsh-compaction-tool-result-pruner \
+         dsh-base dsh-client-remote-connection dsh-client-ui-chat dsh-client-ui-conversation dsh-compaction-tool-result-pruner \
          dsh-deliverable-file-references dsh-experimental-auto-review dsh-fs-observation-policy dsh-fs-sandbox dsh-harness-dev-context \
-         dsh-headless dsh-llm-deepseek dsh-permission-presets dsh-persona dsh-repeat-tool-reminder \
-         dsh-sandbox-local dsh-sandbox-policy dsh-sdk-app dsh-session dsh-session-format-v0-to-v1 \
-         dsh-session-log-deepseek dsh-session-reference dsh-settings dsh-skill-badge dsh-subagent \
-         dsh-system-prompt dsh-tool-bash dsh-tool-executor-ptc dsh-tool-fs dsh-tool-pwsh \
-         dsh-tool-subagent dsh-tool-todo dsh-tool-web dsh-tools dsh-user-approval \
-         dsh-web-app \
+         dsh-headless dsh-host-authentication-token dsh-llm-deepseek dsh-permission-presets dsh-persona \
+         dsh-repeat-tool-reminder dsh-sandbox-local dsh-sandbox-policy dsh-sdk-app dsh-session \
+         dsh-session-format-v0-to-v1 dsh-session-log-deepseek dsh-session-reference dsh-session-store dsh-settings \
+         dsh-skill-badge dsh-subagent dsh-system-prompt dsh-tool-bash dsh-tool-fs \
+         dsh-tool-pwsh dsh-tool-subagent dsh-tool-todo dsh-tool-web dsh-tools \
+         dsh-user-approval dsh-web-app \
          ; do
   # 用 npm pack 取原版包，不依赖 curl（有的机器上根本没装 curl）
   TARBALL=$(cd /tmp && npm pack "@deepseek-ai/$P@$V" --silent 2>/dev/null | tail -1)
@@ -77,7 +77,7 @@ done
 rm -rf /tmp/px /tmp/*.tgz
 ```
 
-**这 41 个包怎么来的**：跑 `probe`，对 `status === 'applied'` 的行取 `files` 字段里出现的包名去重。
+**这 42 个包怎么来的**：跑 `probe`，对 `status === 'applied'` 的行取 `files` 字段里出现的包名去重。
 
 > **注意别用 `pkg` 字段**：一条补丁可能同时改好几个包（比如 #4 命中 base / web-app / headless / sdk-app / acp-app 五个），
 > 但 `pkg` 只记其中一个代表。按 `pkg` 去重只能得到 35 个，会漏掉 headless、sdk-app、acp-app、tool-subagent、tool-pwsh、client-ui-chat 这 6 个。

@@ -37,7 +37,7 @@ plugin_manager install_bundle
 能用     工具：purge_status / purge_prompt / purge_category 等
 能用     状态条、面板（「破甲状态」胶囊）
 不能用   补丁层（没有可修改的引擎文件）
-不能用   历史清洗（第 87 条属于补丁层）
+不能用   历史清洗（第 94 条属于补丁层）
 ```
 
 ## 和安卓的差别
