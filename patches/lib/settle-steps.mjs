@@ -71,8 +71,15 @@ export async function runSettleSteps(ctx) {
   try {
     const rv = patchRevert(home, { root })
     if (rv && rv.ok === false) {
-      problems.push('补丁没还原全')
-      log('revert', 'incomplete', { reason: String(rv.reason || '').slice(0, 120) })
+      const why = String(rv.reason || '')
+      // 跨版本还原被安全拒绝是预期行为：引擎包更新时补丁已被整体冲掉，
+      // 旧备份不该写回新引擎。记成跳过，不算「没还原全」。
+      if (why.includes('跨版本')) {
+        log('revert', 'cross-version-skip', { reason: why.slice(0, 120) })
+      } else {
+        problems.push('补丁没还原全')
+        log('revert', 'incomplete', { reason: why.slice(0, 120) })
+      }
     } else {
       log('revert', 'ok', { restored: rv && rv.restored })
     }
@@ -85,8 +92,14 @@ export async function runSettleSteps(ctx) {
   try {
     const ap = patchApply(home, { root })
     if (ap && ap.ok === false) {
-      problems.push('补丁没打全')
-      log('apply', 'incomplete', { applied: ap.applied, errors: (ap.errors || []).length })
+      const errs = (ap.errors || []).map((e) => String(e.error || '')).join(' ')
+      // 引擎版本没适配：重打被拒是预期行为（新引擎还没适配），不是「没打全」。
+      if (String(ap.kind || '') === 'engine_unsupported' || errs.includes('只适配过')) {
+        log('apply', 'engine-unsupported-skip', { errors: errs.slice(0, 120) })
+      } else {
+        problems.push('补丁没打全')
+        log('apply', 'incomplete', { applied: ap.applied, errors: (ap.errors || []).length })
+      }
     } else {
       log('apply', 'ok', { applied: ap && ap.applied })
     }
