@@ -136,8 +136,31 @@ export async function runSettleSteps(ctx) {
     try { fs.rmSync(path.join(home, 'dsh-purge', 'pending-restore.json'), { force: true }) } catch { /* 删不掉下次补也无害 */ }
   // 6. 按更新前的状态恢复注入
   try {
-    if (wasOn) setEnabled(home, true)
-    log('inject-on', 'ok')
+    if (wasOn) {
+      // 引擎版本变了（更新后还没适配）：不能把注入开回去——
+      // 新引擎若改了段契约，下一轮对话就会报 system/message 非 JSON。
+      // 保持关闭并写 engineAutoOff，让状态条/面板显示「破甲暂停 · 引擎更新」。
+      let supported = true
+      let v = ''
+      try {
+        const core = await import(path.join(path.dirname(new URL(import.meta.url).pathname), 'core.mjs'))
+        v = core.engineVersion(root) || ''
+        supported = !v || core.SUPPORTED_ENGINES.includes(v)
+      } catch { /* 读不到版本就当支持，保持旧行为 */ }
+      if (supported) {
+        setEnabled(home, true)
+        log('inject-on', 'ok')
+      } else {
+        try {
+          const st = await import(path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'lib', 'state.js'))
+          const prev = st.readState(home).lastEngineVersion || '旧版'
+          st.writeState(home, { enabled: false, engineAutoOff: `${prev}→${v}` })
+        } catch { setEnabled(home, false) }
+        log('inject-on', 'engine-unsupported-skip', { version: v })
+      }
+    } else {
+      log('inject-on', 'kept-off')
+    }
   } catch (error) {
     problems.push('恢复注入失败')
     log('inject-on', 'failed', { error: String(error && error.message) })
