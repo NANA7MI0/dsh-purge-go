@@ -296,7 +296,8 @@ console.log('\n场景 8：库里只有脏备份，用户点「还原补丁」')
     return out
   }
   const before = JSON.stringify(hashAll(root))
-  const r = patchRevert(home, { root })
+  // 隔离仓库里的真机备份：否则「只有脏备份」「备份缺文件」两个场景会被真实 backup-* 干扰
+  const r = patchRevert(home, { root, repoRoot: tmp('scn-repo-') })
   const after = JSON.stringify(hashAll(root))
   const msg = String(r.reason || (r.errors[0] && r.errors[0].error) || '')
   console.log('    ok=' + r.ok + '  原因=' + msg.slice(0, 70))
@@ -363,7 +364,8 @@ console.log('\n场景 11：备份里某个文件丢了（预检就该拦住，�
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
     root, at: '2026-11-20T00:00:00.000Z', engine: { version: '0.2.2-rc.1' }, files,
   }))
-  const r = patchRevert(home, { root })
+  // 隔离仓库里的真机备份：否则「只有脏备份」「备份缺文件」两个场景会被真实 backup-* 干扰
+  const r = patchRevert(home, { root, repoRoot: tmp('scn-repo-') })
   const msg = String(r.reason || (r.errors[0] && r.errors[0].error) || '')
   console.log('    ok=' + r.ok + ' restored=' + r.restored)
   console.log('    面板会说：' + msg.slice(0, 100))
