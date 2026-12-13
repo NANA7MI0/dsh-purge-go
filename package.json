@@ -42,8 +42,7 @@
     "README.md",
     "CHANGELOG.md",
     "docs",
-    "scripts",
-    "assets"
+    "scripts"
   ],
   "dshGo": {
     "v": 1,
