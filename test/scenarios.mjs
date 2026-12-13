@@ -85,7 +85,14 @@ function buildEngine() {
   const basePkg = path.join(root, 'dsh-base', 'package.json')
   if (!fs.existsSync(basePkg)) {
     fs.mkdirSync(path.dirname(basePkg), { recursive: true })
-    fs.writeFileSync(basePkg, JSON.stringify({ name: 'dsh-base', version: '0.2.2-rc.1' }))
+    // 版本从备份 manifest 取。写死 0.2.2-rc.1 会让 0.3 的 targets（when 条件）全部回退，
+    // 场景测试就假失败（面板 52/57、场景 11/12 连带挂），而真实引擎是 0.3.0-rc.1。
+    let version = '0.2.2-rc.1'
+    try {
+      const man = JSON.parse(fs.readFileSync(path.join(rb.base, rb.bk, 'manifest.json'), 'utf8'))
+      if (man.engine && man.engine.version) version = String(man.engine.version)
+    } catch { /* 老备份没有 manifest，退回旧版本 */ }
+    fs.writeFileSync(basePkg, JSON.stringify({ name: 'dsh-base', version }))
   }
   return root
 }
