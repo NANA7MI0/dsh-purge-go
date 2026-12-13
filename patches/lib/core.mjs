@@ -104,15 +104,29 @@ export function relOf(p) {
  *
  * targets 项里没写 rel 的退回 relOf(p)；没写 pkg 的项跳过。
  */
-export function targetsOf(p, pkgs) {
+export function targetsOf(p, pkgs, version, root) {
   if (Array.isArray(p.targets) && p.targets.length > 0) {
     const out = [];
     for (const t of p.targets) {
       if (!t || typeof t.pkg !== "string" || !t.pkg) continue;
+      // 版本条件：0.3 的 targets 指的是新位置，0.2 上必须回退到 file 字段，
+      // 否则给 0.3 做的迁移会让 0.2 的补丁失效（这条是自审发现的牵连问题）。
+      if (t.when && version && t.when !== version) continue;
       // 包不存在就跳过这一项，别把它当成「有这个包、只是文件不在」。
       // 不跳的话 status 会从 no_pkg 变成 no_file，被算进面板的 applicable 分母，
       // 用户看到一条永远消不掉的待办（id 43/63 在没装 dsh-web-app 的引擎上就是这样）。
       const rel = Array.isArray(t.rel) ? t.rel : typeof t.rel === "string" ? t.rel.split("/").filter(Boolean) : relOf(p);
+      // glob：引擎会把共享代码拆成带内容哈希的文件名（如 shared-DQyaYz78.js），重建即变。
+      // 按通配展开，避免写死名字后一升级就失效。
+      if (t.glob && root) {
+        try {
+          const dir = path.join(root, t.pkg, ...rel);
+          const re = new RegExp("^" + String(t.glob).replace(/\./g, "\\.").replace(/\*/g, ".*") + "$");
+          const names = fs.readdirSync(dir).filter((n) => re.test(n));
+          for (const n of names) out.push({ pkg: t.pkg, rel: [...rel, n] });
+          continue;
+        } catch { /* 目录读不到就退回普通路径，由 probe 判文件缺失 */ }
+      }
       // 包不存在时**照样收进来**，但打上 absent 标记——不这样做的话 probe 完全看不见
       // 「这条补丁的目标包被整个删掉了」，于是一条本该 no_file 的补丁仍判 applied，
       // 「已全部打上」的短路就会让删掉的文件永远修不回来（实测：删掉 dsh-acp-app 整个包，
@@ -221,8 +235,12 @@ export function probe(root, patches) {
   const table = patches || loadPatches(resolvePatchesFile());
   const pkgs = listPkgs(root);
   const rows = [];
+  // 0.3 用新机制取代的旧修补（如 #88 是 #87 文本 needle 时代的修复），用 skipOn 标出来，
+  // 直接从统计里剔除，避免面板永远挂一条待办。
+  const version = engineVersion(root);
   for (const p of table) {
-    const targets = targetsOf(p, pkgs);
+    if (Array.isArray(p.skipOn) && version && p.skipOn.includes(version)) continue;
+    const targets = targetsOf(p, pkgs, version, root);
     if (!targets.length) { rows.push({ id: p.id, name: p.name, status: "no_pkg", reverse: p.reverse === true }); continue; }
     // 全都没了（包被删/文件被删）→ no_pkg，维持原有语义。
     // 但「一部分在、一部分没了」不能当 applied——那会让 existsSync 那层的 continue
@@ -240,7 +258,17 @@ export function probe(root, patches) {
       if (!edits.length) { hitsRows.push({ status: "no_needle", pkg, file }); continue; }
       // hits 的语义是「还剩几处没打」，不是「pattern 命中几处」——
       // 追加型补丁打完 pattern 仍在，按命中数算会永远 partial。
-      const hits = edits.filter((e) => !isDone(e, text)).length;
+      // 多套写法是「同一修法在不同引擎版本的不同文案」：只有出现在本机源码里的那套才算数，
+      // 把不存在的写法也算进分母，会让带 0.3 新文案的补丁一律变 partial。
+      // 出现在本机源码里的写法才算数。判「存在」要把「已打过」也算进来：
+      // pattern 不在但 replace 在，是打完了，不是「本机没这套写法」——
+      // 少了这个，同一补丁打了一半会被判成 hit（自审漏掉的回归，单测抓到了）。
+      const present = edits.filter((e) =>
+        isRegexEdit(e)
+          ? new RegExp(e.re.source, e.re.flags).test(text)
+          : text.includes(e.pat) || (e.rep && text.includes(e.rep)));
+      const hits = present.filter((e) => !isDone(e, text)).length;
+      const totalEdits = Math.max(present.length, 1);
       const hasMarker = marked(p, text);
       // 判定以前置条件为准：pattern 还剩几个说了算，marker 只用来区分「打过又被覆盖」和「从没打过」。
       // 旧逻辑「marker 命中即 applied」会让打了 1/3 的补丁显示成已生效（实测 #17 三缺二、#42 十二缺四）。
@@ -249,13 +277,13 @@ export function probe(root, patches) {
         // 全部 pattern 都不在了。有 marker 才是我们打的；没有就是「本来就不需要打」，
         // 不能算 applied——否则 applied 会虚高（实测 #56/#63 属于这种）。
         st = hasMarker ? "applied" : "miss";
-      } else if (hits === edits.length) {
+      } else if (hits === totalEdits) {
         // 一个都没被替换：有 marker 说明以前打过但被引擎升级冲掉了，没 marker 就是从未打过
         st = hasMarker ? "drifted" : "hit";
       } else {
         st = "partial"; // 打了一部分
       }
-      hitsRows.push({ status: st, pkg, file, hits, total: edits.length, marker: hasMarker });
+      hitsRows.push({ status: st, pkg, file, hits, total: totalEdits, marker: hasMarker });
     }
     if (!hitsRows.length) {
       // 去重：一条补丁的多个 targets 常指向同一个包的不同文件，直接 join 会重复列出同一个包名 N 次
@@ -356,7 +384,7 @@ export function appVersion() {
 }
 
 /** 插件当前适配的引擎版本。加新的就在这儿加一行，README 那张表跟着改。 */
-export const SUPPORTED_ENGINES = ['0.2.2-rc.1']
+export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1']
 
 export function engineInfo(root) {
   return { version: engineVersion(root), app: appVersion() };

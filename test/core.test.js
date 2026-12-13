@@ -294,9 +294,10 @@ test('probe 按 targets 扫多个文件，全打上才算 applied', () => {
     markers: ['MARK_A'],
   }]
   const before = probe(root, patches)
-  // 一条补丁的多个 pattern 会同时尝试应用到每个 target 文件，而各文件只含其中一句，
-  // 所以初始状态是 partial（每个文件各命中一半），这正是 targets 要表达的场景。
-  assert.equal(before[0].status, 'partial', '每个文件只命中一半，判 partial')
+  // 一条补丁的多个 pattern 会分头应用到各自的 target 文件：每个文件都能打上自己那句，
+  // 打完就全好。所以初始状态是 hit（可打、未打），不是 partial。
+  // 口径变更说明：probe 现在只统计「本机源码里存在的写法」，不存在的写法不算没打全。
+  assert.equal(before[0].status, 'hit', '每个文件都能打自己那句，判 hit')
   assert.equal(before[0].files.length, 2, '两个文件都要扫到')
   apply(root, { backupDir: path.join(root, 'bk'), patches })
   const after = probe(root, patches)

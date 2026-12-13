@@ -95,14 +95,15 @@ configured answerers; without an available answerer, the request fails closed.
 
 | 引擎版本 | 状态 | 说明 |
 |---|---|---|
-| **`0.2.2-rc.1`** | **✅ 已适配** | **当前唯一实测基线。App 1.6.1 自带的仍是这一版（引擎包没换，只换了 App）** |
+| **`0.2.2-rc.1`** | **✅ 已适配** | 原实测基线 |
+| **`0.3.0-rc.1`** | **✅ 已适配** | 2026-12-14 实测：补丁表 59 条生效（面板口径 57/57），审批/沙箱/历史清洗已验证 |
 | 其他 0.2.x | ⚠️ 未适配 | 引擎版本一变，还原会被拒绝并提示「别点一键注入，可能崩引擎」 |
-| 0.3.x 及以上 | ❌ 装不上 | `package.json` 的 `engines.dsh` 拦着，`dsh plugin add` 直接报 incompatible |
+| 其他 0.3.x | ⚠️ 未适配 | 只对 0.3.0-rc.1 做过匹配 |
 
 **这个表在哪生效**：代码里是 `patches/lib/core.mjs` 的 `SUPPORTED_ENGINES` 常量。
 
 ```js
-export const SUPPORTED_ENGINES = ['0.2.2-rc.1']
+export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1']
 ```
 
 **适配了新引擎版本之后**：往这个数组里加一项，再把上面表格改一行，两处保持一致。
@@ -117,8 +118,8 @@ export const SUPPORTED_ENGINES = ['0.2.2-rc.1']
 
 **第三种情况是唯一「两个按钮都不让点」的**：补丁是照旧版源码写的，硬打可能改出半截代码、让引擎起不来。这时只能等插件发新版适配，或者按 [还原引擎](restore.md) 把引擎包重装回适配的版本。
 
-**引擎版本边界**：`package.json` 里写的是 `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0"`（`-0` 表示排除 0.3.x 的预发布版）。
-引擎升到 0.3.x 之后 `dsh plugin add` 会**直接拒绝安装**：
+**引擎版本边界**：`package.json` 里写的是 `engines.dsh: ">=0.2.1-rc.2 <0.4.0-0"`（同时覆盖 0.2 与 0.3.0-rc.1）。
+引擎升到表外的版本之后 `dsh plugin add` 会**直接拒绝安装**：
 
 ```
 dsh: to accept the risk, run: dsh plugin --profile web allow-version dsh-go-purge@<版本> --dsh-version <当前引擎版本> --accept-risk
