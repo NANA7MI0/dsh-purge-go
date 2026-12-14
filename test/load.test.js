@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { apply, name as pluginName, inject as pluginInject } from '../lib/index.js'
-import { readState, setEnabled } from '../lib/state.js'
+import { readState, setEnabled, writeState } from '../lib/state.js'
 import { injectPath } from '../lib/home.js'
 
 /** 最小宿主：把 cordis 的几处扩展点记下来，并按 ctx.inject 立刻回调。 */
@@ -189,4 +189,23 @@ test('命令 /purge：status / prompt set / variant use', async () => {
 
   const help = await handler({ rawInput: 'help' })
   assert.match(help.text, /\/purge status/)
+})
+
+test('purge_apply：引擎未适配时拒绝，不改状态也不清「引擎更新」标记', async () => {
+  const home = tempHome()
+  const engine = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-go-unsupported-'))
+  fs.mkdirSync(path.join(engine, 'dsh-base'), { recursive: true })
+  fs.writeFileSync(path.join(engine, 'dsh-base', 'package.json'), JSON.stringify({ version: '9.9.9-unknown' }))
+  const { ctx, record } = fakeHost()
+  apply(ctx, { home, aiRoot: engine })
+  // 造出「引擎更新自动关」的状态：关着 + 有标记
+  writeState(home, { enabled: false, engineAutoOff: '0.2.2-rc.1→9.9.9' })
+  const tool = record.tools.find((t) => t.name === 'purge_apply')
+  assert.ok(tool, 'purge_apply 应已注册')
+  const r = await tool.execute({})
+  assert.equal(r.ok, false, '未适配引擎上不能报成功')
+  assert.match(String(r.message), /9\.9\.9/)
+  const st = readState(home)
+  assert.equal(st.enabled, false, '不应把注入打开')
+  assert.equal(st.engineAutoOff, '0.2.2-rc.1→9.9.9', '不应清掉引擎更新标记')
 })
