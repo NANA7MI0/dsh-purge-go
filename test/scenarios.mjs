@@ -155,8 +155,10 @@ console.log('\n场景 1：补丁全打上的样子')
   const flat = JSON.stringify(view)
   check('面板结构里没有表格节点', !flat.includes('"table"'), flat.slice(0, 60))
   check('没有任何 data.tables 绑定', !flat.includes('data.tables'))
-  check('面板只有三块（总结 / 补丁 / 按钮，加一条可选更新行）',
-    view.children.length <= 4, String(view.children.length))
+  // v2 是三页签，块在 items[0].children 里；v1 才是 children。两种都按「状态页块数」验。
+  const page = view.type === 'tabs' ? (view.items?.[0]?.children || []) : (view.children || [])
+  check('状态页块数正常（总结 / 可选更新行 / 补丁 / 主按钮 / 底部按钮）',
+    page.length >= 3 && page.length <= 6, String(page.length))
 }
 
 console.log('\n场景 2：注入层被关掉')

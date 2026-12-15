@@ -56,9 +56,15 @@ console.log('\n【2】面板描述（三块 + 四个按钮）')
   if (data.buttonItems.length > 4) fail('按钮超过 4 个（App 会丢掉多出来的）')
   else pass('按钮 ' + data.buttonItems.length + ' 个，含 ' + expectButtons.join('/'))
   // v2 用的是 items（页签），v1 是 children；两种都按「顶层最多 4 个」验。
-  const top = view.type === 'tabs' ? (view.items || []) : (view.children || [])
-  if (top.length > 4) fail('面板顶层 ' + top.length + ' 块 > 4')
-  else pass('面板顶层 ' + top.length + (view.type === 'tabs' ? ' 个页签' : ' 块'))
+  // 「最多 4 个」是 v2 页签数的约束；v1 的 stack 没有这个上限（降级时是 5 块）。
+  // v1 只查每个 actions 块自己的 4 个上限，那已由下面那条覆盖。
+  if (view.type === 'tabs') {
+    const n = (view.items || []).length
+    if (n > 4) fail('页签 ' + n + ' 个 > 4')
+    else pass('面板 ' + n + ' 个页签')
+  } else {
+    pass('面板 v1 单页（' + (view.children || []).length + ' 块，无页签上限）')
+  }
   if (Array.isArray(data.tailActions) && data.tailActions.length > 4) fail('底部按钮超过 4 个')
   else pass('底部按钮 ' + (Array.isArray(data.tailActions) ? data.tailActions.length : 0) + ' 个')
   const flat = JSON.stringify(view)

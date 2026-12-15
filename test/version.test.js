@@ -73,7 +73,12 @@ test('原生副本滞后：状态条要提示，主状态行说清怎么修', ()
   assert.ok(String(view.summary).includes('原生界面副本落后'), '摘要要说清问题：' + view.summary)
   assert.ok(String(view.summary).includes('v0.0.1') && String(view.summary).includes(repoVer), '要写出两个版本号：' + view.summary)
   assert.equal(view.tone, 'warn', '用黄不用红——功能是好的，只是界面旧了')
-  assert.equal(view.buttonItems[0].label, '更新', '第一个按钮要变成更新，重读救不了这件事')
+  // 2026-12-15 起「更新」不再顶掉「重读」，改成底部常驻：有新版时高亮（primary），
+  // 没有时弱化（plain）。所以这里验的是底部那个，而不是第一个按钮。
+  const updBtn = (view.tailActions || []).find((b) => b.action === 'update')
+  assert.ok(updBtn, '底部要有「更新」按钮')
+  assert.equal(updBtn.style, 'primary', '有新版/副本落后时「更新」要高亮')
+  assert.equal(view.buttonItems[0].label, '重读', '第一个按钮固定是重读，不再被顶掉')
 })
 
 test('原生副本一致 / 不存在：都不该报警', () => {
@@ -103,8 +108,8 @@ test('装在临时目录：面板只剩警告 + 重装，状态条提示重装',
     JSON.stringify({ dependencies: { 'dsh-go-purge': 'link:' + root } }),
   )
   const view = buildView(home, root)
-  assert.equal(view.children.length, 2, '只该有 callout + actions，实际 ' + view.children.length)
-  assert.deepEqual(view.children.map((c) => c.type), ['callout', 'actions'])
+  // 2026-12-15：临时目录状态下也放了底部按钮区（隐藏警告条），所以是 callout + 两个 actions。
+  assert.deepEqual(view.children.map((c) => c.type), ['callout', 'actions', 'actions'], '实际 ' + JSON.stringify(view.children.map((c) => c.type)))
   fs.rmSync(root, { recursive: true, force: true })
   fs.rmSync(home, { recursive: true, force: true })
 })
