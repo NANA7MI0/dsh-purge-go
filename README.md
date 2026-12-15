@@ -22,7 +22,7 @@
 
 装完、把 App 划掉重开之后，输入框上方会多一个「破甲状态」胶囊，点它直接打开状态界面；出问题时上方会自己冒一条红色状态条，点它也是进同一个界面。安装时会把 App 自带的「插件」胶囊一并藏起来——那是个插件列表入口，本仓库只有一个插件，点进去是同一个面板，留着只会让人以为装重了。想恢复就删掉 `~/.dsh/dsh-go/ui.json` 里 `hide` 数组的 `pluginCapsule` 一项。
 
-<img src="docs/panel-status.jpg" width="360" alt="破甲状态面板（图为 0.8.8 单页版）：一句总状态、补丁 N/M、四个按钮">
+<img src="docs/panel-status.jpg" width="360" alt="破甲状态面板：三个页签（状态/补丁/注入），状态页是一句总状态、补丁 N/M、四个按钮加底部更新">
 
 *点胶囊打开的就是这一屏（截图为正常工作状态）*
 
@@ -355,7 +355,7 @@ cat ~/.dsh/dsh-purge/state.json            # 应该有 "enabled": true
 
 点输入框上方的「破甲状态」胶囊，直接打开的就是这一屏。**面板挂在三个地方**（同一份内容）：对话页签、聊天侧栏、App 的功能页，最常用的入口是胶囊。
 
-<img src="docs/panel-status.jpg" width="360" alt="破甲状态面板（图为 0.8.8 单页版）：一句总状态、补丁 N/M、四个按钮">
+<img src="docs/panel-status.jpg" width="360" alt="破甲状态面板：三个页签（状态/补丁/注入），状态页是一句总状态、补丁 N/M、四个按钮加底部更新">
 
 从上到下三块：
 
@@ -508,7 +508,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 85 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
+| 体积 | 86 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键注入」和「点还原」会不会被拦）：
 
@@ -531,7 +531,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **85 个跟踪文件 / 约 1.7 MB**（打包 65 文件；lib 目录 7,180 行、lib+patches 9,106 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **86 个跟踪文件 / 约 1.7 MB**（打包 65 文件；lib 目录 7,180 行、lib+patches 9,106 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（87 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |
