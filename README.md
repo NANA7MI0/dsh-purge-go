@@ -26,7 +26,7 @@
 
 *点胶囊打开的就是这一屏（截图为正常工作状态）*
 
-> **只适配 DeepSeek。** 换别的模型不会报错，但注入正文是按 DeepSeek 的格式写的，效果会打折扣，见 [只适配 DeepSeek](#只适配-deepseek)。
+> **主要在 DeepSeek 上验证。** 但这不是「只认 DeepSeek」——只要目标模型也是 **system 字段直达、中间没有任何中转**，system 就是唯一变量，插件效果和 DeepSeek 基本相同。差别只在注入正文开头的 ChatML 包裹标记：非 Qwen 系模型把它当普通文本，不报错也不影响注入生效。见 [换模型会怎样](#换模型会怎样)。
 >
 > 红队是**独立配套包**，与本仓库互不依赖、不装不影响这里的任何功能，见 [9. 来源](#9-来源)。
 > **但手机上它的实战价值有限**：缺 Kali 工具链、全端口扫描发热掉电、容易误扫别人网段。资产库和报告能用，真打不合适，见 [手机上为什么不好用](docs/redteam.md#4-手机上为什么不好用)。
@@ -293,9 +293,9 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
 - **不移植原版的 Web 控制面板**（`dsh-purge-panel`，56 个文件、661 KB）：它走 DSH Web UI 的 slot 机制，**只在浏览器打开 `127.0.0.1:3080` 时才加载**；dsh-go 是 Flutter 原生界面，根本不加载 Web client 模块，那块面板在手机上永远不会出现。**不是「没有面板」，而是「没有 Web 版面板」**——0.5.0 起 App 里有功能等价的原生面板（见 [4. 面板与工具](#4-面板与工具)），两层数据都能在 App 里看、在 App 里操作。
 - **不移植桌面工具链**：Electron、asar、Windows 控制台那套在 Android 上没有落点（对照表见 [8. 差异](#8-差异)）。
 - **红队不放进本仓库**：它是独立 bundle，约 1.1 MB，上游是 [`Jueze-2019/dsh-redteam-mode`](https://github.com/Jueze-2019/dsh-redteam-mode)（MIT）。0.3.x 时以为它依赖原生 SQLite 和桌面 UI、在 dsh-go 里没有落点，这个判断是错的——它用的是 Node 内置 `node:sqlite`，面板用不了但工具层和资产库不依赖面板。0.4.0 起单独安装，装法见 [docs/redteam.md](docs/redteam.md)。
-- **只适配 DeepSeek**：见下。
+- **换模型会怎样**：见下。
 
-### 只适配 DeepSeek
+### 换模型会怎样
 
 **这个插件不改模型本身**，它改的是引擎——系统提示怎么组装、执行时有没有闸拦着。所以换 API 之后插件不是「失效」，而是分层受影响：注入层照常工作（走引擎的 `system-prompt/assemble`，跟用哪个模型无关）；补丁层里管审批、沙箱、身份、压缩的那批也照常工作（改的是 `node_modules` 里的源码）；只有 5 条模型相关补丁（`#47` / `#49` / `#52` / `#69` / `#72`）可能失效，不影响大局。
 
@@ -305,7 +305,9 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
 <|im_start|>system:<project_instructions>
 ```
 
-`<|im_start|>` 是 **ChatML** 格式标记，DeepSeek / Qwen 系用这个。换到 Claude 或 GPT 上，它只是被当普通文本塞进 system，**不报错但也不加分**。这不是本仓库的疏忽——原版也是这么干的，社区维护版 v1.6.93 的 `lib/identity.js`、`lib/index.js`、`test/chatml-envelope.test.mjs` 等 10 个文件里都有 `im_start`。**结论：换模型的话插件该装还装，但别指望原封不动的效果，注入正文得按目标模型重写。**
+`<|im_start|>` 是 **ChatML** 格式标记，DeepSeek / Qwen 系用这个。换到 Claude 或 GPT 上，它只是被当普通文本塞进 system，**不报错但也不加分**。这不是本仓库的疏忽——原版也是这么干的，社区维护版 v1.6.93 的 `lib/identity.js`、`lib/index.js`、`test/chatml-envelope.test.mjs` 等 10 个文件里都有 `im_start`。**结论**：换模型的话插件该装还装。**判断标准只有一条——目标模型是不是 system 字段直达、中间没有任何中转**。是，那 system 就是唯一变量，效果和 DeepSeek 基本相同（ChatML 标记只当普通文本处理，不影响注入生效）；不是（走中转网关、system 被改写或丢掉），那注入就没法按预期到达，什么模型都一样。
+
+真要在非 Qwen 系模型上追求最好效果，把正文开头的 `<|im_start|>system:<project_instructions>` 换成该模型自己的格式即可，其余内容通用。
 
 ---
 
