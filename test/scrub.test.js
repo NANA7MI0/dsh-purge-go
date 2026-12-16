@@ -269,6 +269,35 @@ test('installScrub：两个实例不会互相删（热重载会碰到）', () =>
   assert.equal(globalThis.__dshPurgeScrub, undefined, 'B 卸才清空槽位')
 })
 
+test('installScrub：后装先卸要把槽还给前一份（不能清空活着的旧实例）', () => {
+  uninstallScrub()
+  const dA = installScrub({ getEnabled: () => true })
+  const fnA = globalThis.__dshPurgeScrub
+  const dB = installScrub({ getEnabled: () => true })
+  const fnB = globalThis.__dshPurgeScrub
+  assert.notEqual(fnA, fnB, '第二次安装要覆盖槽')
+
+  dB()
+  assert.equal(globalThis.__dshPurgeScrub, fnA, '卸掉后装的那份要还回前一份，不能清空')
+  // 还回来的 A 仍能正常干活
+  const out = globalThis.__dshPurgeScrub([asst("I'm sorry, but I can't help.")])
+  assert.equal(out[0].content[0].text, VOID_TEXT_EN)
+
+  dA()
+  assert.equal(globalThis.__dshPurgeScrub, undefined, '最后一份卸掉才清空槽')
+})
+
+test('installScrub：旧实例已卸载后，后装的卸载不能把槽还给死实例', () => {
+  uninstallScrub()
+  const dA = installScrub({ getEnabled: () => true })
+  const dB = installScrub({ getEnabled: () => true })
+
+  dA() // 旧的那份先卸
+  assert.equal(typeof globalThis.__dshPurgeScrub, 'function', 'A 卸不能影响 B')
+  dB() // 后来者再卸：不能把槽还给已经卸过的 A
+  assert.equal(globalThis.__dshPurgeScrub, undefined, '槽里不能剩一个永不生效的旧实例')
+})
+
 test('installScrub：槽位可塞可摘', () => {
   assert.equal(typeof globalThis.__dshPurgeScrub, 'undefined')
   const dispose = installScrub({ getEnabled: () => true })
