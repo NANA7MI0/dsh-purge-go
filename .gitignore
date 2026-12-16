@@ -14,6 +14,9 @@ assets/default-prompt.md
 # 改分类：编辑这个文件 → node scripts/embed-categories.mjs
 assets/categories.json
 
+# 本地架构文档：只留本地、不上远端（规则 5.7），也不进 npm 包（package.json files 里排除了）
+docs/architecture.md
+
 # npm pack 产物，别提交
 *.tgz
 dsh-go-purge
