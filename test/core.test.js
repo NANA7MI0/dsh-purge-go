@@ -255,6 +255,37 @@ test('targetsOf 有 targets 时完全取代 file/rel（不合并）', () => {
   assert.deepEqual(out[0].rel, ['presets', 'x.yml'])
 })
 
+test('targetsOf 的 when 支持数组：同一套位置给多个引擎版本共用', () => {
+  const p = {
+    id: 924, name: 'WHEN-ARR',
+    targets: [{ pkg: 'pkg-a', rel: ['lib', 'index.js'], when: ['0.3.0-rc.1', '0.3.0-rc.2'] }],
+  }
+  assert.equal(targetsOf(p, ['pkg-a'], '0.3.0-rc.1').length, 1, '数组里的 rc.1 要匹配')
+  assert.equal(targetsOf(p, ['pkg-a'], '0.3.0-rc.2').length, 1, '数组里的 rc.2 要匹配')
+  assert.equal(targetsOf(p, ['pkg-a'], '0.3.0-rc.3').length, 0, '不在数组里的版本要跳过')
+  // 字符串写法照旧（0.2 那些 when 不能因此坏掉）
+  const q = { id: 925, name: 'WHEN-STR', targets: [{ pkg: 'pkg-a', rel: ['lib', 'index.js'], when: '0.2.2-rc.1' }] }
+  assert.equal(targetsOf(q, ['pkg-a'], '0.2.2-rc.1').length, 1, '字符串 when 照旧匹配')
+  assert.equal(targetsOf(q, ['pkg-a'], '0.3.0-rc.2').length, 0, '字符串 when 不匹配时要跳过')
+})
+
+test('targetsOf：fallback:false 时版本不匹配不许回退 file（跨版本泄漏）', () => {
+  // 真实场景 #95：#55 的 file 是 agent-loop，rc2 的新写法在 0.2 的 agent-loop 里也存在。
+  // 若允许回退，0.2 用户重打时会被改成 rc2 的语义（跨版本回归）。
+  const p = {
+    id: 926, name: 'NO-FALLBACK', file: ['agent-loop'], fallback: false,
+    targets: [{ pkg: 'dsh-agent-loop', rel: ['lib', 'index.js'], when: ['0.3.0-rc.2'] }],
+  }
+  assert.equal(targetsOf(p, ['dsh-agent-loop'], '0.3.0-rc.2').length, 1, '命中的版本要出目标')
+  assert.deepEqual(targetsOf(p, ['dsh-agent-loop'], '0.2.2-rc.1'), [], '不命中的版本不许回退到 file')
+  // 没写 fallback:false 的照旧回退（0.2 的补丁全靠这条）
+  const q = {
+    id: 927, name: 'FALLBACK', file: ['agent-loop'],
+    targets: [{ pkg: 'dsh-agent-loop', rel: ['lib', 'index.js'], when: ['0.3.0-rc.2'] }],
+  }
+  assert.equal(targetsOf(q, ['dsh-agent-loop'], '0.2.2-rc.1').length, 1, '默认行为仍是回退 file')
+})
+
 test('targetsOf 没有 targets 时与旧 candidatesFor+relOf 逐字等价', () => {
   // 刻意用非默认 rel：如果实现偷懒只取 relOf 的默认值，这条会红。
   // 期望值写死字面量，不拿被测函数自己算——那样是同义反复，改坏了也照样绿。

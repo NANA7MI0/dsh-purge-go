@@ -111,7 +111,11 @@ export function targetsOf(p, pkgs, version, root) {
       if (!t || typeof t.pkg !== "string" || !t.pkg) continue;
       // 版本条件：0.3 的 targets 指的是新位置，0.2 上必须回退到 file 字段，
       // 否则给 0.3 做的迁移会让 0.2 的补丁失效（这条是自审发现的牵连问题）。
-      if (t.when && version && t.when !== version) continue;
+      // when 可以是字符串，也可以是数组（同一套位置对应多个引擎版本时用，
+      // 例如 0.3.0-rc.1 与 0.3.0-rc.2 的位置相同——只写一个版本，升级后 targets
+      // 全部失效、补丁被当成 miss）。
+      const whenList = Array.isArray(t.when) ? t.when : t.when ? [t.when] : null;
+      if (whenList && version && !whenList.includes(version)) continue;
       // 包不存在就跳过这一项，别把它当成「有这个包、只是文件不在」。
       // 不跳的话 status 会从 no_pkg 变成 no_file，被算进面板的 applicable 分母，
       // 用户看到一条永远消不掉的待办（id 43/63 在没装 dsh-web-app 的引擎上就是这样）。
@@ -138,7 +142,14 @@ export function targetsOf(p, pkgs, version, root) {
       out.push({ pkg: t.pkg, rel });
     }
     if (out.length) return out;
+    // 全被 when 过滤掉时，默认回退到 file 字段（0.3 的 targets 指的是新位置，
+    // 0.2 上必须回退，否则给 0.3 做的迁移会让 0.2 的补丁失效）。
+    // 但有些补丁的修法**换了一个文件、换了写法**，回退到 file 会拿新写法去打旧版本的
+    // 同名字符串，改出跨版本回归（实测 #95：rc2 的 systemPromptUpdate 置空在 0.2 的
+    // dsh-agent-loop 里也存在，回退就会把 0.2 的 requestContext 也改掉）。
+    // 这类补丁写 fallback:false，表示「只在 targets 命中的版本上打」。
   }
+  if (p.fallback === false) return [];
   const rel = relOf(p);
   return candidatesFor(p, pkgs).map((pkg) => ({ pkg, rel }));
 }
@@ -384,7 +395,7 @@ export function appVersion() {
 }
 
 /** 插件当前适配的引擎版本。加新的就在这儿加一行，README 那张表跟着改。 */
-export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1']
+export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2']
 
 export function engineInfo(root) {
   return { version: engineVersion(root), app: appVersion() };

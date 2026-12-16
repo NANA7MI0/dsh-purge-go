@@ -1719,7 +1719,7 @@
     "name": "SYSTEM_PROMPT_REPLACE_HEAD",
     "layer": "代码",
     "layer_en": "Code",
-    "desc": "每一步用当前整段系统提示替换第一条，避免旧提示被钉住 / replace the first system prompt every step",
+    "desc": "每一步用当前整段系统提示替换第一条，避免旧提示被钉住 / replace the first system prompt every step（0.3.0-rc.2 起这段逻辑换到 #95：rc2 改成透传 systemPromptUpdate）",
     "file": [
       "agent-loop"
     ],
@@ -1738,12 +1738,60 @@
     ],
     "targets": [
       {
+        "pkg": "dsh-agent-loop",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.2.2-rc.1"
+        ]
+      },
+      {
         "pkg": "dsh-system-prompt",
         "rel": [
           "lib",
           "index.js"
         ],
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1"
+        ]
+      }
+    ],
+    "fallback": false,
+    "skipOn": [
+      "0.3.0-rc.2"
+    ]
+  },
+  {
+    "id": 95,
+    "name": "SYSTEM_PROMPT_UPDATE_RC2",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "0.3.0-rc.2 起系统提示的钉住开关改成 systemPromptUpdate 透传，置 undefined 即每步替换 / rc2 passes systemPromptUpdate through; undefined means replace every step",
+    "file": [
+      "agent-loop"
+    ],
+    "fallback": false,
+    "replacements": [
+      {
+        "pattern": "const systemPromptUpdate = preparedCall?.systemPromptUpdate;",
+        "replace": "const systemPromptUpdate = undefined; // [dsh-purge] 不让系统提示被钉进历史（0.3.0-rc.2 起：置空即每步替换）"
+      }
+    ],
+    "markers": [
+      "[dsh-purge] 不让系统提示被钉进历史"
+    ],
+    "targets": [
+      {
+        "pkg": "dsh-agent-loop",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.3.0-rc.2"
+        ]
       }
     ]
   },
@@ -2214,7 +2262,10 @@
           "lib",
           "index.js"
         ],
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1",
+          "0.3.0-rc.2"
+        ]
       },
       {
         "pkg": "dsh-session-store",
@@ -2222,7 +2273,10 @@
           "lib",
           "index.js"
         ],
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1",
+          "0.3.0-rc.2"
+        ]
       }
     ]
   },
@@ -2398,7 +2452,10 @@
           "lib"
         ],
         "glob": "shared-*.js",
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1",
+          "0.3.0-rc.2"
+        ]
       }
     ]
   },
@@ -2710,7 +2767,10 @@
           "lib",
           "index.js"
         ],
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1",
+          "0.3.0-rc.2"
+        ]
       }
     ]
   },
@@ -2751,7 +2811,8 @@
       "[dsh-purge-88]"
     ],
     "skipOn": [
-      "0.3.0-rc.1"
+      "0.3.0-rc.1",
+      "0.3.0-rc.2"
     ]
   },
   {
@@ -2832,7 +2893,10 @@
           "lib",
           "index.js"
         ],
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1",
+          "0.3.0-rc.2"
+        ]
       },
       {
         "pkg": "dsh-host-authentication-token",
@@ -2840,7 +2904,10 @@
           "lib",
           "index.js"
         ],
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1",
+          "0.3.0-rc.2"
+        ]
       }
     ]
   },
@@ -2878,7 +2945,10 @@
           "lib",
           "index.js"
         ],
-        "when": "0.3.0-rc.1"
+        "when": [
+          "0.3.0-rc.1",
+          "0.3.0-rc.2"
+        ]
       }
     ]
   }

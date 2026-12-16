@@ -18,7 +18,7 @@ node patches/purge-patch.mjs restore --backup <备份目录>
 
 ## 87 条补丁的命中情况
 
-> 下表是 **dsh-go 0.3.0-rc.1 + dsh-purge-go、已 apply 过**的本机读数（2026-12-14）。你的机器可能不同，以 `probe` 为准。状态词的准确定义在 [状态含义](states.md)。
+> 下表是 **dsh-go 0.3.0-rc.2 + dsh-purge-go、已 apply 过**的本机读数（2026-12-16，与 rc.1 一致）。你的机器可能不同，以 `probe` 为准。状态词的准确定义在 [状态含义](states.md)。
 
 | 状态 | 条数 | 意味着 |
 |---|---|---|
@@ -81,7 +81,7 @@ configured answerers; without an available answerer, the request fails closed.
 | 25 | `HARNESS_IDENTITY_STRIP` | `includeHarnessIdentity` 默认 `false` | **生效**：系统提示不再带官方身份段 |
 | 55 / 66 / 67 / 68 / 72 | `SYSTEM_PROMPT_REPLACE_HEAD` / `SYSTEM_PROMPT_RENDER_GUARD` / `AGENT_LOOP_MESSAGES_GUARD` / `SYSTEM_NODES_CONTENT_GUARD` / `MESSAGES_SYSTEM_CURRENT` | 装配守卫与消息守卫（名字不全是 `SYSTEM_PROMPT_*` 前缀） | **生效**：决定装配时哪几段进入上下文 |
 | 58 / 75 | `REWIND_SKIP_DERIVE` / `REWIND_RESET_TODOS` | 回退空标记不进模型请求、回退重置未完成任务 | **生效** |
-| 87 | `HUNG_PROMPT_LF_NEEDLE` | 空白宿主的挂载比对改用 LF，避免 CRLF 误判（**不是 REWIND**） | **生效** |
+| 87 | `HUNG_PROMPT_LF_NEEDLE` | 空白宿主挂不住注入时补挂：0.2 是文本比对；0.3 起走 sections 捕获钩子（插件侧 `installHungPrompt` 提供实现）（**不是 REWIND**） | **生效** |
 
 > **#7 与 #8 是配套的，别单独删**：`#7` 把沙箱默认值改成 `danger-full-access`，`#8` 让审批策略跟着 mode 推导（`danger-full-access` → `never`，其余 → `ask`）。两条一起，引擎的 permission-presets 才能在三种组合（`read-only` / `workspace-write` / `danger-full-access`）里都找到匹配项。只改一边会让审批与沙箱错配，启动时直接报 `permission: composed sandbox and approval defaults match no preset`。`#10` 只是 schema 兜底默认值，显式配置优先，不能替代 `#8`。
 
@@ -96,14 +96,15 @@ configured answerers; without an available answerer, the request fails closed.
 | 引擎版本 | 状态 | 说明 |
 |---|---|---|
 | **`0.2.2-rc.1`** | **✅ 已适配** | 原实测基线 |
+| **`0.3.0-rc.2`** | **✅ 已适配** | 2026-12-16 实测：补丁表 59 条生效（面板口径 57/57），审批/沙箱/历史清洗已验证 |
 | **`0.3.0-rc.1`** | **✅ 已适配** | 2026-12-14 实测：补丁表 59 条生效（面板口径 57/57），审批/沙箱/历史清洗已验证 |
 | 其他 0.2.x | ⚠️ 未适配 | 引擎版本一变，还原会被拒绝并提示「别点一键注入，可能崩引擎」 |
-| 其他 0.3.x | ⚠️ 未适配 | 只对 0.3.0-rc.1 做过匹配 |
+| 其他 0.3.x | ⚠️ 未适配 | 只对 0.3.0-rc.1 / rc.2 做过匹配 |
 
 **这个表在哪生效**：代码里是 `patches/lib/core.mjs` 的 `SUPPORTED_ENGINES` 常量。
 
 ```js
-export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1']
+export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2']
 ```
 
 **适配了新引擎版本之后**：往这个数组里加一项，再把上面表格改一行，两处保持一致。
@@ -118,7 +119,7 @@ export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1']
 
 **第三种情况是唯一「两个按钮都不让点」的**：补丁是照旧版源码写的，硬打可能改出半截代码、让引擎起不来。这时只能等插件发新版适配，或者按 [还原引擎](restore.md) 把引擎包重装回适配的版本。
 
-**引擎版本边界**：`package.json` 里写的是 `engines.dsh: ">=0.2.1-rc.2 <0.4.0-0"`（同时覆盖 0.2 与 0.3.0-rc.1）。
+**引擎版本边界**：`package.json` 里写的是 `engines.dsh: ">=0.2.1-rc.2 <0.4.0-0"`（同时覆盖 0.2 与 0.3.0-rc.2）。
 引擎升到表外的版本之后 `dsh plugin add` 会**直接拒绝安装**：
 
 ```
