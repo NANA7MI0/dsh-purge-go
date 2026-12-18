@@ -443,5 +443,112 @@ console.log('\n【8】跨文件锚点（docs 之间、docs 指 README）')
   if (bad8 === 0) pass('跨文件锚点全部有效（' + all.length + ' 份文档）')
 }
 
+console.log('\n【9】引擎版本 / 补丁数字 / 行数 / 路径')
+{
+  // 以前这些全靠人记：加引擎版本忘改表、加补丁忘改「N 条」、改代码忘改行数、
+  // 路径写错。全部从实际文件算出来对账；文档里匹配不到也算失败——
+  // 说明措辞变了、这条校验已经失效，不能悄悄通过。
+  let gbad = 0
+  const bad9 = (msg) => { gbad += 1; fail(msg) }
+
+  // 1) 引擎适配清单 ↔ README / docs/patches.md 的适配表、示例、范围句
+  const engines = SUPPORTED_ENGINES.slice().sort()
+  const newest = engines[engines.length - 1]
+  const readme = read('README.md')
+  const pdoc = read('docs/patches.md')
+  const tableEngines = (md) => [...md.matchAll(/^\| \*\*\x60([^\x60]+)\x60\*\* \| \*\*✅ 已适配\*\* \|/gm)].map((m) => m[1]).sort()
+  for (const [name, md] of [['README.md', readme], ['docs/patches.md', pdoc]]) {
+    const got = tableEngines(md)
+    if (got.join(',') !== engines.join(',')) {
+      bad9(name + ' 的适配表与 SUPPORTED_ENGINES 不一致：[' + got.join(', ') + '] vs [' + engines.join(', ') + ']')
+    }
+  }
+  {
+    const m = pdoc.match(/export const SUPPORTED_ENGINES = \[([^\]]+)\]/)
+    if (!m) bad9('docs/patches.md 里找不到 SUPPORTED_ENGINES 示例')
+    else {
+      const got = [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]).sort()
+      if (got.join(',') !== engines.join(',')) bad9('docs/patches.md 的 SUPPORTED_ENGINES 示例与代码不一致：[' + got.join(', ') + ']')
+    }
+  }
+  {
+    const m = readme.match(/引擎版本支持 [0-9][\w.-]+ 到 ([0-9][\w.-]+)/)
+    if (!m) bad9('README 里找不到「引擎版本支持 … 到 …」')
+    else if (m[1] !== newest) bad9('README 的版本范围只写到 ' + m[1] + '，清单里最新是 ' + newest)
+  }
+
+  // 2) 补丁条数 / 最大编号 / 空号 ↔ 文档里的 N 条
+  const N = patches.length
+  const maxId = Math.max(...patches.map((p) => p.id))
+  const ids = new Set(patches.map((p) => p.id))
+  const gaps = []
+  for (let i = 1; i <= maxId; i += 1) if (!ids.has(i)) gaps.push(i)
+  const structDoc = read('docs/structure.md')
+  const countChecks = [
+    ['README.md', readme, /共 (\d+) 条，逐条见/g],
+    ['README.md', readme, /不是全部 (\d+) 条/g],
+    ['docs/patches.md', pdoc, /## (\d+) 条补丁的命中情况/g],
+    ['docs/patches.md', pdoc, /(\d+) 条里，手机上有目标/g],
+    ['docs/patches.md', pdoc, /一句话总结\*\*：(\d+) 条里/g],
+    ['docs/patches.md', pdoc, /(\d+) 条覆盖提示词/g],
+    ['docs/patches.md', pdoc, /完整 (\d+) 条见/g],
+    ['docs/structure.md', structDoc, /patches\.json（(\d+) 条）/g],
+    ['docs/structure.md', structDoc, /补丁怎么打\/怎么还原、(\d+) 条命中情况/g],
+    ['docs/tools.md', read('docs/tools.md'), /不是全部 (\d+) 条/g],
+  ]
+  for (const [name, text, re] of countChecks) {
+    const found = [...text.matchAll(re)]
+    if (found.length === 0) { bad9(name + ' 里找不到「' + re.source + '」这种写法，数字校验失效'); continue }
+    for (const m of found) {
+      if (Number(m[1]) !== N) bad9(name + ' 写「' + m[0].trim() + '」，实际补丁表有 ' + N + ' 条')
+    }
+  }
+  {
+    const m = pdoc.match(/^(\d+) 条，历史编号最大到 (\d+)，中间空了 (\d+) 个（([^）]+)）/m)
+    if (!m) bad9('docs/patches.md 里找不到「N 条，历史编号最大到 M，中间空了 K 个」')
+    else {
+      if (Number(m[1]) !== N) bad9('docs/patches.md 补丁编号段写 ' + m[1] + ' 条，实际 ' + N)
+      if (Number(m[2]) !== maxId) bad9('docs/patches.md 写最大编号 ' + m[2] + '，实际 ' + maxId)
+      const listed = [...m[4].matchAll(/#(\d+)/g)].map((x) => Number(x[1]))
+      if (Number(m[3]) !== gaps.length || listed.join(',') !== gaps.join(',')) {
+        bad9('docs/patches.md 空号写 ' + m[3] + ' 个（' + listed.join(',') + '），实际 ' + gaps.length + ' 个（' + gaps.join(',') + '）')
+      }
+    }
+  }
+
+  // 3) 行数 ↔ README 规模行；单测个数 ↔ docs/structure.md
+  const newlines = (p) => (read(p).match(/\n/g) || []).length
+  const libFiles = fs.readdirSync(path.join(ROOT, 'lib')).filter((f) => f.endsWith('.js')).map((f) => 'lib/' + f)
+  const pmjs = [
+    ...fs.readdirSync(path.join(ROOT, 'patches')).filter((f) => f.endsWith('.mjs')).map((f) => 'patches/' + f),
+    ...fs.readdirSync(path.join(ROOT, 'patches', 'lib')).filter((f) => f.endsWith('.mjs')).map((f) => 'patches/lib/' + f),
+  ]
+  const libLines = libFiles.reduce((n, f) => n + newlines(f), 0)
+  const libPatchLines = libLines + pmjs.reduce((n, f) => n + newlines(f), 0)
+  {
+    const m = readme.match(/lib 目录 ([\d,]+) 行、lib\+patches ([\d,]+) 行/)
+    if (!m) bad9('README 规模行里找不到「lib 目录 X 行、lib+patches Y 行」')
+    else {
+      if (Number(m[1].replace(/,/g, '')) !== libLines) bad9('README 写 lib 目录 ' + m[1] + ' 行，实际 ' + libLines + ' 行（lib/*.js 换行数）')
+      if (Number(m[2].replace(/,/g, '')) !== libPatchLines) bad9('README 写 lib+patches ' + m[2] + ' 行，实际 ' + libPatchLines + ' 行')
+    }
+  }
+  {
+    const actualTests = fs.readdirSync(path.join(ROOT, 'test')).filter((f) => f.endsWith('.test.js')).length
+    const m = structDoc.match(/单元测试 (\d+) 个/)
+    if (!m) bad9('docs/structure.md 里找不到「单元测试 N 个」')
+    else if (Number(m[1]) !== actualTests) bad9('docs/structure.md 写单元测试 ' + m[1] + ' 个，实际 ' + actualTests + ' 个')
+  }
+
+  // 4) docs/structure.md 里写的 patches/lib/ 路径要真实存在
+  for (const name of ['core.mjs', 'settle-steps.mjs', 'replace-repo.sh', 'update-archive.sh']) {
+    if (!structDoc.includes('lib/' + name)) bad9('docs/structure.md 里没写 lib/' + name)
+    if (!fs.existsSync(path.join(ROOT, 'patches', 'lib', name))) bad9('patches/lib/' + name + ' 不存在')
+  }
+  if (!fs.existsSync(path.join(ROOT, 'patches', 'native-sync.mjs'))) bad9('patches/native-sync.mjs 不存在')
+
+  if (gbad === 0) pass('引擎版本 / 补丁数字 / 行数 / 路径 一致（补丁 ' + N + ' 条、最大编号 ' + maxId + '、空号 ' + gaps.length + ' 个）')
+}
+
 console.log('\n' + (bad === 0 ? '一致：' + ok + ' 组检查通过' : '不一致：' + bad + ' 处，通过 ' + ok + ' 组'))
 process.exitCode = bad === 0 ? 0 : 1

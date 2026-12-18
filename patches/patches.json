@@ -1796,42 +1796,6 @@
     ]
   },
   {
-    "id": 74,
-    "name": "ASSEMBLE_BEFORE_PRESTEP",
-    "layer": "代码",
-    "layer_en": "Code",
-    "desc": "每个模式的第一次发送前先挂上默认提示词 / hang the default prompt before the first assemble",
-    "file": [
-      "agent-loop"
-    ],
-    "skipIfMarked": true,
-    "replacements": [
-      {
-        "pattern": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst claimedIds = claimed.map((message) => message.id);",
-        "replace": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n\t\tif (typeof dshPurgePrepare === \"function\") {\n\t\t\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n\t\t}\n\t\tconst claimedIds = claimed.map((message) => message.id);"
-      },
-      {
-        "pattern": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst selection = this.model.current();",
-        "replace": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n\t\tif (typeof dshPurgePrepare === \"function\") {\n\t\t\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n\t\t}\n\t\tconst selection = this.model.current();"
-      },
-      {
-        "pattern": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst recall = await dshGoRecall.prepare(",
-        "replace": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n\t\tif (typeof dshPurgePrepare === \"function\") {\n\t\t\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n\t\t}\n\t\tconst recall = await dshGoRecall.prepare("
-      },
-      {
-        "pattern": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst assembly = await this.loopCtx.systemPrompt.assemble(assembleContextFor(this, signal));",
-        "replace": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n\t\tif (typeof dshPurgePrepare === \"function\") {\n\t\t\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n\t\t}\n\t\tconst assembly = await this.loopCtx.systemPrompt.assemble(assembleContextFor(this, signal));"
-      },
-      {
-        "pattern": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst recall = await dshGoRecall.prepare(this.loopCtx, this, position, claimed, signal);\n\t\tconst selection = this.model.current();",
-        "replace": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst recall = await dshGoRecall.prepare(this.loopCtx, this, position, claimed, signal);\n\t\tconst dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n\t\tif (typeof dshPurgePrepare === \"function\") {\n\t\t\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n\t\t}\n\t\tconst selection = this.model.current();"
-      }
-    ],
-    "markers": [
-      "[dsh-purge] prepare assemble before this step"
-    ]
-  },
-  {
     "id": 66,
     "name": "SYSTEM_PROMPT_RENDER_GUARD",
     "layer": "代码",

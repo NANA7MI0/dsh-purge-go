@@ -6,13 +6,15 @@ dsh-go-purge 分两层：注入层改系统提示，补丁层改引擎源码。
 
 ## 安装
 
-iPhone 上跑不了 `install.sh`（没有可用的 git、也碰不到插件目录），要走 registry：
+iPhone 上跑不了 `install.sh`（没有可用的 git、也碰不到插件目录），走 npm registry：
 
 ```
 plugin_manager install_bundle
-  target   = dsh-go-purge@0.8.5
-  registry = https://nana7mi0.github.io/dsh-purge-go/
+  target   = dsh-go-purge@0.9.1
+  registry = https://registry.npmjs.org/
 ```
+
+registry 写明官方地址最稳（插件管理器的默认回退是 npmmirror 镜像）。
 
 装完重启引擎（App 里「本机引擎」页停止再启动）。
 
@@ -73,7 +75,7 @@ iOS 上没有这一步，历史里的结论会原样带进下一轮。
 「拉代码 + 重打补丁」那套在这里一步都走不完。所以它改成一条捷径——点一下，输入框里就会出现：
 
 ```
-装最新版插件：plugin_manager install_bundle target="dsh-go-purge@新版本号" registry="https://nana7mi0.github.io/dsh-purge-go/"
+装最新版插件：plugin_manager install_bundle target="dsh-go-purge@新版本号" registry="https://registry.npmjs.org/"
 ```
 
 按发送，模型就会去装。**不会自动发送**，发之前可以自己改。
@@ -90,30 +92,21 @@ iOS 的 `plugin_manager` **不支持原地升级**——已装旧版时执行 in
 
 所以升级顺序应该是：
 
-1. 先确认 registry 上那一版的 `dist.integrity` 存在（见下）
+1. 先确认 npm 上那一版的 `dist.integrity` 存在（看 `https://registry.npmjs.org/dsh-go-purge/<版本>` 的 dist.integrity）
 2. 记下当前版本号（`purge_status` 里能看到）
 3. 再 remove + install
 4. 万一失败，用旧版本号重装：`target="dsh-go-purge@<旧版本号>"`
 
-**registry 上的每个版本都有独立地址**：
+**每个已发版本在 npm 上都有自己的地址**（0.9.1 起）：
 
 ```
-https://nana7mi0.github.io/dsh-purge-go/v/0.8.5/dsh-go-purge-0.8.5.tgz
-https://nana7mi0.github.io/dsh-purge-go/v/0.8.4/dsh-go-purge-0.8.4.tgz
+https://registry.npmjs.org/dsh-go-purge/-/dsh-go-purge-0.9.1.tgz
 ```
 
-新版发布不会覆盖旧版，所以**回退路一直都在**。
+旧的 0.7.x / 0.8.x 只在已删除的静态站上，npm 上没有——回退只能回到 npm 上有的版本。
 
-## 为什么 iOS 要单独用一个 registry
+## 关于以前那个静态 registry
 
-npm 上的版本停在 0.4.18（账号申诉中），iOS 又从 App 里装不了本地文件，
-所以把 0.7.x 的包放在一个静态 registry 上供 iOS 安装。
-
-那个站点只做分发，不放源码。源码在仓库的 `main` 分支。
-
-两条注意：
-
-- 那个 registry 的 tarball 必须是直链。指向 GitHub Releases 会 302 跳转，
-  iOS 的 pnpm 不跟跳转，会报 `ERR_PNPM_META_FETCH_FAIL`。
-- npm 上有了正式版本之后，这个站点就可以不用了。
+2026-12-17 起 npm 上已有正式版本（0.9.1），iOS 直接从 npm 装即可。
+`ios-registry` 分支与 GitHub Pages 静态站已删，旧链接不再可用。
 

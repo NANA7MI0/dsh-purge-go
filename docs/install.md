@@ -78,11 +78,11 @@ git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-pu
 >
 > **已经中招的机器**（App 反复报 start failed: .../dsh-go/plugins/dsh-go-purge/LICENSE）：在终端里跑 sh install.sh --repair-native，只重建那个目录，别的一概不动。
 
-## 不要用 npm 装
+## 安卓也可以用 npm 装
 
-> **不要用 npm 装。** npm view dsh-go-purge 会显示 `0.4.18`——那是 0.4.x 时代留下的旧版本，之后就没再发布过。
-> 原因：npm 上的发布账号目前是 **suspended / temporarily disabled** 状态，提不了新版本。包本身可以正常下载，只是停在 0.4.18。
-> 用下面两条命令之一，才是当前版本。想知道拿到的是不是最新，跑 node -p "require('./package.json').version" 对一下 [Releases](https://github.com/NANA7MI0/dsh-purge-go/releases) 上的版本号。
+> npm 上当前是 0.9.1；**0.9.2 起**面板「更新」对 npm 安装的也能用——后台跑 `dsh plugin add dsh-go-purge@<新版>`，再走一遍收尾（还原/重打补丁/同步原生），装完手动重启 App。已装 0.9.1 的，等 0.9.2 发布后先手动装一次 0.9.2，之后就能用面板更新。
+> 想连补丁层和原生界面目录一次装齐，首次仍推荐上面的 `install.sh` / `git pull`。iOS 直接从 npm 装（见 [ios.md](ios.md)）。
+> 想知道拿到的是不是最新，跑 `npm view dsh-go-purge version` 对一下 [Releases](https://github.com/NANA7MI0/dsh-purge-go/releases) 上的版本号。
 
 ## 在 App 终端里自己装（分步 + 截图）
 

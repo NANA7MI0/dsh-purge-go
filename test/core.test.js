@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { apply, restore, sha256, verifyFile, probe, targetsOf, candidatesFor, relOf, marked } from '../patches/lib/core.mjs'
+import { apply, restore, sha256, verifyFile, probe, targetsOf, candidatesFor, relOf, marked, loadPatches, SUPPORTED_ENGINES } from '../patches/lib/core.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
@@ -415,4 +415,75 @@ test('probe 对「targets 里有包没装」判 no_pkg，不判 no_file', () => 
   // 剩下的那个包有文件，所以不是 no_file；状态取决于文件内容
   assert.notEqual(rows[0].status, 'no_file', '跳过的包不该让整条变成 no_file')
   assert.equal(rows[0].files.length, 1, '只扫到真实存在的那个文件')
+})
+
+// ── 真实补丁表的跨版本规则（2026-12-17 加：锁住「rc2 新写法漏到 0.2」和「when 漏版本」） ──
+test('真实补丁表：when 数组 / skipOn / 0.2 不误伤 / rc1 与 rc2 目标差异受控', () => {
+  const table = loadPatches(path.join(HERE, '..', 'patches', 'patches.json'))
+  assert.ok(Array.isArray(table) && table.length > 50, '读到补丁表')
+  const engines = SUPPORTED_ENGINES.slice()
+  const v03 = engines.filter((v) => v.startsWith('0.3.'))
+  // 假包列表：把补丁表里出现过的包名都算「装着」，这样 targetsOf 不会被「包不存在」影响
+  const pkgs = [...new Set(table.flatMap((p) => {
+    const list = []
+    for (const t of p.targets || []) if (t && t.pkg) list.push(t.pkg)
+    for (const f of Array.isArray(p.file) ? p.file : [p.file]) {
+      if (!f) continue
+      const base = String(f).replace(/_/g, '-')
+      list.push(base, 'dsh-' + base)
+    }
+    return list
+  }))]
+
+  // 1) when 必须是数组、非空、元素都在适配清单里；skipOn 同理
+  for (const p of table) {
+    for (const t of p.targets || []) {
+      if (t.when === undefined) continue
+      assert.ok(Array.isArray(t.when), '#' + p.id + ' 的 when 要写数组')
+      assert.ok(t.when.length > 0, '#' + p.id + ' 的 when 不能空')
+      for (const v of t.when) assert.ok(engines.includes(v), '#' + p.id + ' 的 when 含未适配版本 ' + v)
+    }
+    for (const v of p.skipOn || []) assert.ok(engines.includes(v), '#' + p.id + ' 的 skipOn 含未适配版本 ' + v)
+  }
+
+  // 2) 含 0.3.x 的 when：要么覆盖全部 0.3.x，要么 fallback:false（新写法拆分）或 skipOn 覆盖缺的版本
+  for (const p of table) {
+    for (const t of p.targets || []) {
+      if (!Array.isArray(t.when)) continue
+      if (!t.when.some((v) => v.startsWith('0.3.'))) continue
+      for (const v of v03.filter((x) => !t.when.includes(x))) {
+        const excused = p.fallback === false || (p.skipOn || []).includes(v)
+        assert.ok(excused, '#' + p.id + ' 的 target when 漏了 ' + v + '，既没 fallback:false 也没 skipOn')
+      }
+    }
+  }
+
+  // 3) 标了 fallback:false、又没有 0.2 显式目标的补丁，在 0.2 上不许落任何目标
+  for (const p of table) {
+    if (!Array.isArray(p.targets) || p.fallback !== false) continue
+    const has02 = (p.targets || []).some((t) => Array.isArray(t.when) && t.when.some((v) => v.startsWith('0.2.')))
+    if (has02) continue
+    assert.deepEqual(targetsOf(p, pkgs, '0.2.2-rc.1'), [], '#' + p.id + ' 标了 fallback:false，0.2 上却还有目标')
+  }
+
+  // 4) rc1 与 rc2 的目标集合不同时，要么在白名单（新写法拆分），要么 skipOn 覆盖差异版本
+  const ALLOW_RC_SPLIT = new Set([55, 95])
+  const keyOf = (ts) => ts.map((t) => t.pkg + '/' + t.rel.join('/')).sort().join(',')
+  for (const p of table) {
+    if (!Array.isArray(p.targets)) continue
+    const a = keyOf(targetsOf(p, pkgs, '0.3.0-rc.1'))
+    const b = keyOf(targetsOf(p, pkgs, '0.3.0-rc.2'))
+    if (a === b) continue
+    if (ALLOW_RC_SPLIT.has(p.id)) continue
+    assert.ok((p.skipOn || []).includes('0.3.0-rc.2') || (p.skipOn || []).includes('0.3.0-rc.1'),
+      '#' + p.id + ' 在 rc1/rc2 目标不同（' + a + ' vs ' + b + '）：补 when、加 skipOn，或进白名单')
+  }
+
+  // 5) 两个具体回归：#55 只管 rc1 / 0.2，#95 只管 rc2
+  const byId = new Map(table.map((p) => [p.id, p]))
+  assert.deepEqual(targetsOf(byId.get(95), pkgs, '0.2.2-rc.1'), [], '#95 不许落 0.2')
+  assert.deepEqual(targetsOf(byId.get(95), pkgs, '0.3.0-rc.1'), [], '#95 只管 rc2')
+  assert.ok(targetsOf(byId.get(95), pkgs, '0.3.0-rc.2').length > 0, '#95 要在 rc2 命中')
+  assert.deepEqual(targetsOf(byId.get(55), pkgs, '0.3.0-rc.2'), [], '#55 在 rc2 跳过')
+  assert.ok(targetsOf(byId.get(55), pkgs, '0.2.2-rc.1').length > 0, '#55 在 0.2 有显式目标')
 })

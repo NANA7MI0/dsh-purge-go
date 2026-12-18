@@ -33,7 +33,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 |---|---|
 | [install.md](install.md) | `install.sh` 参数表、App 终端分步与截图、一条条手动敲的命令、从 0.5.x 之前升级、怎么重启引擎 |
 | [tools.md](tools.md) | 6 个工具与 `/purge` 命令全表、面板每一块的取数口径、注入正文为什么加密存 |
-| [patches.md](patches.md) | 补丁怎么打/怎么还原、88 条命中情况、关键补丁表、引擎版本适配与拦截 |
+| [patches.md](patches.md) | 补丁怎么打/怎么还原、87 条命中情况、关键补丁表、引擎版本适配与拦截 |
 | [states.md](states.md) | `applied` / `hit` / `partial` / `drifted` / `no_pkg` 这些状态词的定义，`partial` 到底要不要管 |
 | [restore.md](restore.md) | 还原引擎的完整命令：有备份走 restore、没备份从 npm 重装、逐字节验证 |
 | [troubleshooting.md](troubleshooting.md) | 已知限制、App 起不来的三种救法、App 更新后重打补丁、报障模板 |
@@ -53,7 +53,7 @@ lib/              注入层与原生界面：27 个 .js 模块 + 2 个数据文�
   backup-files.js   备份缺哪些文件（prepare 与 topup 共用这一份，别再造第二份）
 assets/           只在本机开发时存在（categories.json、default-prompt.md 明文源，都不进 git）。
                   全新 clone / npm 包里没有这个目录；运行时装的是 lib/ 下的两份密文产物。
-patches/          patches.json（88 条）
+patches/          patches.json（87 条）
   purge-patch.mjs   CLI 壳（只做参数解析与输出；每次结束打一行 __RESULT__ {json} 给 install.sh 判断分支）
   lib/core.mjs      纯函数库（probe / apply / restore / isDone / verifyFile）
   lib/settle-steps.mjs  更新后的收尾六步（settle.mjs 与 update-worker.mjs 共用同一份）
