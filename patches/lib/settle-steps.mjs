@@ -69,8 +69,12 @@ export async function runSettleSteps(ctx) {
 
   // 3. 还原补丁。失败要留下原因——以前在引擎里被 catch 吞掉，用户只看到「N 条待处理」。
   try {
-    const rv = patchRevert(home, { root })
-    if (rv && rv.ok === false) {
+    const rv = patchRevert(home, { root, by: 'settle' })
+    if (rv && rv.busy) {
+      // 另一个补丁任务（后台自动重打 / 面板一键开启）正拿着锁：这一步跳过，
+      // 别把它当成「没还原全」让更新收尾报失败。
+      log('revert', 'busy-skip', {})
+    } else if (rv && rv.ok === false) {
       const why = String(rv.reason || '')
       // 跨版本还原被安全拒绝是预期行为：引擎包更新时补丁已被整体冲掉，
       // 旧备份不该写回新引擎。记成跳过，不算「没还原全」。
@@ -90,8 +94,10 @@ export async function runSettleSteps(ctx) {
 
   // 4. 按新版本的规则重打
   try {
-    const ap = patchApply(home, { root })
-    if (ap && ap.ok === false) {
+    const ap = patchApply(home, { root, by: 'settle' })
+    if (ap && ap.busy) {
+      log('apply', 'busy-skip', {})
+    } else if (ap && ap.ok === false) {
       const errs = (ap.errors || []).map((e) => String(e.error || '')).join(' ')
       // 引擎版本没适配：重打被拒是预期行为（新引擎还没适配），不是「没打全」。
       if (String(ap.kind || '') === 'engine_unsupported' || errs.includes('只适配过')) {

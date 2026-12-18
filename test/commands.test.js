@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { runPurge } from '../lib/commands.js'
 import { seedInject } from '../lib/prompt.js'
 import { injectPath } from '../lib/home.js'
-import { listPatchBackups, mirrorBackup } from '../lib/ops.js'
+import { listPatchBackups, mirrorBackup, patchApply, patchRevert } from '../lib/ops.js'
 
 // 隔离仓库根（listPatchBackups/snapshots 默认会扫 repo 根的 backup-*）
 process.env.DSH_PURGE_REPO_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-cmd-repo-'))
@@ -71,6 +71,81 @@ test('mirrorBackup：复制到仓库根 backup-<名>-m，且只留最新一份',
   mirrorBackup(src2, repo)
   const left = fs.readdirSync(repo).filter((n) => /^backup-.*-m$/.test(n))
   assert.deepEqual(left, ['backup-def456-m'])
+})
+
+test('patchApply：有活动锁时返回 busy，不再同时改引擎', () => {
+  const home = tempHome()
+  const dir = path.join(home, 'dsh-purge')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'patch.lock'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), token: 'x' }))
+  const r = patchApply(home, { root: '/tmp/purge-nonexistent' })
+  assert.equal(r.ok, false)
+  assert.equal(r.busy, true)
+  assert.match(String(r.errors[0] && r.errors[0].error), /另一个补丁任务/)
+  assert.ok(fs.existsSync(path.join(dir, 'patch.lock')), '不是自己的锁不能删')
+})
+
+test('patchApply：陈旧锁（进程不在 / 内容损坏）会被回收后继续', () => {
+  for (const bad of [
+    JSON.stringify({ pid: 2147483646, at: new Date().toISOString(), token: 'dead' }),
+    '{ 不是 JSON',
+  ]) {
+    const home = tempHome()
+    const dir = path.join(home, 'dsh-purge')
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'patch.lock'), bad)
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-root-'))
+    const r = patchApply(home, { root })
+    assert.notEqual(r.busy, true, '陈旧锁要被回收，不该报 busy')
+    assert.equal(fs.existsSync(path.join(dir, 'patch.lock')), false, '结束后锁要释放')
+  }
+})
+
+test('patchApply：返回后锁要释放，下次能再拿', () => {
+  const home = tempHome()
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-root-'))
+  const r1 = patchApply(home, { root })
+  assert.notEqual(r1.busy, true)
+  assert.equal(fs.existsSync(path.join(home, 'dsh-purge', 'patch.lock')), false)
+  const r2 = patchApply(home, { root })
+  assert.notEqual(r2.busy, true)
+})
+
+test('patchApply：活进程的锁哪怕时间很旧也不回收（不按超时判死）', () => {
+  const home = tempHome()
+  const dir = path.join(home, 'dsh-purge')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'patch.lock'), JSON.stringify({ pid: process.pid, at: new Date(Date.now() - 60 * 60 * 1000).toISOString(), token: 'long' }))
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-root-'))
+  const r = patchApply(home, { root })
+  assert.equal(r.busy, true)
+  assert.ok(fs.existsSync(path.join(dir, 'patch.lock')))
+})
+
+test('patchRevert：有活动锁时返回 busy，不写引擎', () => {
+  const home = tempHome()
+  const dir = path.join(home, 'dsh-purge')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'patch.lock'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), token: 'x' }))
+  const r = patchRevert(home, {})
+  assert.equal(r.ok, false)
+  assert.equal(r.busy, true)
+  assert.match(String(r.errors[0] && r.errors[0].error), /另一个补丁任务/)
+})
+
+test('操作审计：patchApply / patchRevert 写 ops-audit.jsonl', () => {
+  const home = tempHome()
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-root-'))
+  const f = path.join(home, 'dsh-purge', 'ops-audit.jsonl')
+  patchApply(home, { root })
+  assert.ok(fs.existsSync(f))
+  let lines = fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+  assert.equal(lines[lines.length - 1].op, 'apply')
+  assert.equal(typeof lines[lines.length - 1].at, 'string')
+  patchRevert(home, {})
+  lines = fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+  assert.equal(lines[lines.length - 1].op, 'revert')
+  assert.equal(lines[lines.length - 1].ok, false)
 })
 
 test('listPatchBackups：不完整的假备份被标为不可用', () => {

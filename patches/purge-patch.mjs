@@ -20,9 +20,10 @@ import path from "node:path";
 import * as core from "./lib/core.mjs";
 // 面板和 CLI 必须走同一套「先还原再重打」的逻辑，否则两条路行为分叉：
 // 用户点按钮是一个结果，跑 install.sh 是另一个结果，出问题永远查不清。
-import { findReusableBackup, pruneOtherBackups, mirrorBackup, hasPatchTraces, enginePatched, missingBackupFiles } from "../lib/ops.js";
+import { findReusableBackup, pruneOtherBackups, mirrorBackup, hasPatchTraces, enginePatched, missingBackupFiles, appendOpsAudit } from "../lib/ops.js";
 import { fileURLToPath } from "node:url";
 import { dshHome } from "../lib/home.js";
+import { writeState } from "../lib/state.js";
 // 补备份要用它：面板路径（update-worker）和 CLI 必须做同样的事，否则两条路行为分叉。
 import { prepareBackup } from "../lib/prepare.js";
 
@@ -256,6 +257,11 @@ if (cmd === "probe") {
       /* 副备份失败不影响主流程 */
     }
   }
+  // 记下「确实打上过补丁」：同版本补丁被冲掉时的自动重打靠 state 里的 lastPatchAt 判断，
+  // 只走 install.sh / CLI 的人不点面板，这里不写那功能就对他们不生效。
+  if (!has("dry") && report && report.errors.length === 0 && Number(report.applied) > 0) {
+    try { writeState(dshHome(), { lastPatchAt: new Date().toISOString(), patchRevertByUser: false, lastPatchCount: enginePatched(root).ids.length }); } catch { /* 状态写不进不影响 */ }
+  }
   for (const line of report.logs) console.log(line);
   // errors 必须打出来。原来只印 logs，于是「引擎版本没适配」「备份不完整」这类拒绝
   // 在 CLI 上表现为「一个字都不输出 + exit 1」，用户完全不知道发生了什么；
@@ -266,6 +272,12 @@ if (cmd === "probe") {
   // kind 优先取 core.apply 给的（engine_unsupported / incomplete_backup），
   // 没给就是 apply_errors；全成功则是 ok。dry 单独标出来，安装脚本据此不把预演当成功。
   const errs = report.errors || [];
+  // --dry 只预演：不写审计（否则预演会进面板「最近操作记录」与 /purge audit，像是真打过）。
+  if (!has("dry")) appendOpsAudit(dshHome(), {
+    by: "cli", op: "apply", ok: errs.length === 0, busy: false,
+    applied: Number(report.applied) || 0, failed: Number(report.failed) || 0,
+    reason: errs.length ? String(errs[0].error || "").slice(0, 120) : "",
+  });
   emit({
     ok: errs.length === 0,
     command: "apply",
@@ -308,6 +320,15 @@ if (cmd === "probe") {
   // 还原也要给结果行：install.sh 的「还原补丁」那条路同样靠它判成败，
   // 少了这行就退回「grep 中文」，改一句提示又走错。
   const rerrs = report.errors || [];
+  appendOpsAudit(dshHome(), {
+    by: "cli", op: "revert", ok: rerrs.length === 0 && Number(report.restored) > 0, busy: false,
+    restored: Number(report.restored) || 0,
+    reason: rerrs.length ? String(rerrs[0].error || "").slice(0, 120) : "",
+  });
+  if (rerrs.length === 0 && Number(report.restored) > 0) {
+    // 命令行还原同样要记「用户手动还原过」，不然下次启动会被自动重打打回去
+    try { writeState(dshHome(), { patchRevertByUser: true }); } catch { /* 状态写不进不影响 */ }
+  }
   emit({
     ok: rerrs.length === 0 && Number(report.restored) > 0,
     command: "restore",

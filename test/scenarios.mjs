@@ -140,7 +140,7 @@ console.log('\n场景 1：补丁全打上的样子')
   check('总状态说「正常」', s.summary.includes('正常'), s.summary)
   check('tone 是 good', s.tone === 'good', s.tone)
   check('四个按钮齐全',
-    s.buttonItems.length === 4 && ['重读', '一键注入', '开关注入'].every((n) => s.buttonItems.some((b) => b.label === n)),
+    s.buttonItems.length === 4 && ['重读', '一键开启', '开关注入'].every((n) => s.buttonItems.some((b) => b.label === n)),
     s.buttonItems.map((b) => b.label).join('/'))
   check('状态条不出现', s.alert === false && s.alertText === '', s.alertText)
   // 补丁详情引导：只在分子等于分母（面板显示 N/N）时出现。
@@ -148,13 +148,13 @@ console.log('\n场景 1：补丁全打上的样子')
   check('全打上时给补丁详情引导',
     typeof s.patchCaption === 'string'
       && s.patchCaption.includes('已全应用')
-      && s.patchCaption.includes('purge_status'),
+      && (s.patchCaption.includes('明细见') || s.patchCaption.includes('purge_status')),
     JSON.stringify(s.patchCaption))
   // 原来断言 s.tables === undefined 是恒真的——collect 压根不产这个键，
   // 等于什么都没验。真正该验的是「面板结构里没有表格节点、也没有 data.tables 绑定」。
   // 必须把 home 传进去：不传的话 buildView 会读真实 ~/.dsh 的 profile，
   // 本机装法不同（装在 /tmp 还是持久目录）会让面板结构变、测试结果跟着飘。
-  const view = buildView(root)
+  const view = buildView(home)
   const flat = JSON.stringify(view)
   check('面板结构里没有表格节点', !flat.includes('"table"'), flat.slice(0, 60))
   check('没有任何 data.tables 绑定', !flat.includes('data.tables'))
@@ -162,6 +162,20 @@ console.log('\n场景 1：补丁全打上的样子')
   const page = view.type === 'tabs' ? (view.items?.[0]?.children || []) : (view.children || [])
   check('状态页块数正常（总结 / 可选更新行 / 补丁 / 主按钮 / 底部按钮）',
     page.length >= 3 && page.length <= 6, String(page.length))
+  if (view.type === 'tabs') {
+    const ptab = view.items?.[1]?.children || []
+    const itab = view.items?.[2]?.children || []
+    const pc = ptab.find((x) => x && x.type === 'collapsible')
+    const ic = itab.find((x) => x && x.type === 'collapsible')
+    check('补丁页明细收在默认收起的折叠块里', !!pc && pc.expanded === false && Array.isArray(pc.children) && pc.children.length > 0)
+    const pcs = ptab.filter((x) => x && x.type === 'collapsible')
+    check('补丁页按状态分成两个折叠（已应用 / 不适用）',
+      pcs.some((c) => c.label && c.label.$ === 'data.patchAppliedFoldLabel')
+      && pcs.some((c) => c.label && c.label.$ === 'data.patchOtherFoldLabel'), String(pcs.length))
+    check('补丁页有「最近操作记录」折叠（ops-audit 有记录）',
+      pcs.some((c) => c.label && c.label.$ === 'data.auditFoldLabel'), String(pcs.length))
+    check('注入页层级表收在默认收起的折叠块里', !!ic && ic.expanded === false && Array.isArray(ic.children) && ic.children.length > 0)
+  }
 }
 
 console.log('\n场景 2：注入层被关掉')
@@ -311,7 +325,7 @@ console.log('\n场景 8：库里只有脏备份，用户点「还原补丁」')
   check('拒绝时引擎一个字节都没被改', before === after)
 }
 
-console.log('\n场景 9：引擎版本不适配时点「一键注入」')
+console.log('\n场景 9：引擎版本不适配时点「一键开启」')
 {
   const root = tmp('scn-s9-')
   fs.mkdirSync(path.join(root, 'dsh-base'), { recursive: true })
@@ -382,7 +396,7 @@ console.log('\n场景 11：备份里某个文件丢了（预检就该拦住，�
 
 
 
-console.log('\n场景 12：一键注入——已打满时短路，没打满时必须真打')
+console.log('\n场景 12：一键开启——已打满时短路，没打满时必须真打')
 {
   // 短路判据写错就会「该打不打」，这是最难发现的一类 bug：面板说正常，实际补丁没生效。
   // 所以两侧都要验：打满时必须跳过（省 4-5 秒），没打满时必须真打 46 个文件。
@@ -509,7 +523,7 @@ console.log('\n场景 13：目标文件被删掉时，不许短路（否则永�
   }
 }
 
-console.log('\n场景 14：一键注入无论哪条路径都要给一句话，不许静默')
+console.log('\n场景 14：一键开启无论哪条路径都要给一句话，不许静默')
 {
   // 用户报「点注入有时跳提示有时不跳」。根因是 deferred 的 result 在 signal.aborted 时
   // 返回了空对象 {}——补丁其实打完了，但用户一个字都看不到。慢的那次更容易被 abort，

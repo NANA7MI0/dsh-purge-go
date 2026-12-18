@@ -69,6 +69,7 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
   assert.deepEqual(record.events.map((entry) => entry.event).sort(), [
     'agent/pre-step',
     'agent/status',
+    'session/event',
     'system-prompt/assemble',
   ])
 

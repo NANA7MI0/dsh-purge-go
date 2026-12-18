@@ -42,7 +42,7 @@ console.log('\n【1】版本号')
 
 console.log('\n【2】面板描述（三块 + 四个按钮）')
 {
-  const expectButtons = ['重读', '一键注入', '开关注入']
+  const expectButtons = ['重读', '一键开启', '开关注入']
   const home = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'cons-'))
   // 先建 home 再建视图：buildView 要读 profile 判断「重装是否跑完」，
   // 不传 home 就会读真实的那份，本机装法一变测试结果就飘。
@@ -108,7 +108,7 @@ console.log('\n【3.4】有变体的补丁至少能命中一个')
 if (!hasEngine) { console.log('    跳过：没有引擎包') } else {
   // 0.7.4 的 SCRUB_HISTORY 只认一种 return 写法，另一些 dsh-go 版本会把那一行包成
   // dshGoRecall.tagHistory(...)，于是 probe 判 miss、面板一直挂「1 条待处理」、
-  // 点一键注入也消不掉。加变体能解决，但下次再写新补丁还会踩同一个坑——
+  // 点一键开启也消不掉。加变体能解决，但下次再写新补丁还会踩同一个坑——
   // 所以这里加一条硬检查：凡是给了多个变体的补丁，不能一个都命中不了。
   const rows = probe(ENGINE)
   const byName = new Map(rows.map((r) => [r.name, r]))
@@ -245,7 +245,7 @@ console.log('\n【文案对账】按钮名与面板文案 ↔ 文档')
     // 安装位置相关
     '临时目录', '重装', '持久位置', '内存盘', '持久目录',
     // 两层状态
-    '补丁', '注入', '还原补丁', '一键注入', '开关注入', '注入层', '补丁层',
+    '补丁', '注入', '还原补丁', '一键开启', '开关注入', '注入层', '补丁层',
     // 动作
     '重启', '更新', '重读', '划掉 App',
     // 界面载体
@@ -379,7 +379,11 @@ console.log('\n【6】文件结构')
       // 那种目录里跑这个脚本会抛 ChildProcessError，把后面【7】【8】两组带崩。
       let tracked = null
       try {
-        tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean).length
+        // 仓库里的文件 = 已跟踪 + 未跟踪但没被忽略的（未提交的新增文件也要算，
+        // 否则 README 写「全部文件」会和实际差一截）。
+        const trackedList = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
+        const otherList = execSync('git ls-files --others --exclude-standard', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
+        tracked = new Set([...trackedList, ...otherList]).size
       } catch {
         console.log('    ⚠ 没有 .git 或 git 不可用，跳过文件数核对')
       }

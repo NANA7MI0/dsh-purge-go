@@ -23,10 +23,14 @@ try {
   // 稍等：App 刚更新完，引擎文件可能还在写盘
   await new Promise((r) => setTimeout(r, 1500))
   const ops = await import(path.join(here, '..', 'lib', 'ops.js'))
-  const r = ops.patchApply(home, { root: aiRoot || undefined })
+  const r = ops.patchApply(home, { root: aiRoot || undefined, by: 'auto' })
+  // 另一个补丁任务（面板「一键开启」等）正拿着锁：让它去写结果，别用 failed 覆盖它的状态
+  if (r && r.busy) process.exit(0)
   const errors = (r.errors || []).map((e) => (e && (e.error || e.rel)) || String(e)).slice(0, 3)
-  write({ status: r.ok ? 'done' : 'failed', applied: Number(r.applied) || 0, errors })
-  process.exit(r.ok ? 0 : 1)
+  // ok 但一条也没打上（目标文件全缺等）：不算打成，写成 failed，别再每次启动都重来
+  const good = r.ok && Number(r.applied) > 0
+  write({ status: good ? 'done' : 'failed', applied: Number(r.applied) || 0, errors })
+  process.exit(good ? 0 : 1)
 } catch (e) {
   write({ status: 'failed', applied: 0, errors: [String((e && e.message) || e).slice(0, 200)] })
   process.exit(1)

@@ -23,7 +23,7 @@ body:
       label: 具体现象
       description: 点了什么、看到什么、你期望是什么
       placeholder: |
-        1. 我点了一键注入
+        1. 我点了一键开启
         2. 面板显示「补丁 0/58」
         3. 我期望是 58/58
     validations:

@@ -48,7 +48,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 ```
 docs/             截图 3 张（panel-status.jpg 面板 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
                   + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
-lib/              注入层与原生界面：28 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
+lib/              注入层与原生界面：29 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   asset-table.json  正文密文（原始 md 不进仓库，解出来的办法见 docs/tools.md）
   backup-files.js   备份缺哪些文件（prepare 与 topup 共用这一份，别再造第二份）
 assets/           只在本机开发时存在（categories.json、default-prompt.md 明文源，都不进 git）。
@@ -62,8 +62,8 @@ patches/          patches.json（87 条）
   native-sync.mjs       只做一件事：把仓库的 lib/ 重拷一份到原生界面目录（面板「更新」在副本落后时调它，不碰补丁）
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
-test/             22 个文件，分三类：
-                    · 单元测试 20 个（*.test.js，node --test 跑）
+test/             24 个文件，分三类：
+                    · 单元测试 22 个（*.test.js，node --test 跑）
                     · 场景测试 scenarios.mjs（造真实故障状态，验用户看到的那句话对不对）
                     · 一致性检查 consistency.mjs（版本号 / 面板描述 / 补丁数字 / 状态词 /
                       工具名 / 文件结构 / README 锚点 / 跨文件锚点，逐项与代码对照。
@@ -74,11 +74,13 @@ package.json      清单（name / version / engines.dsh / dsh.bundle.patch）
 LICENSE           AGPL-3.0 全文
 NOTICE            三部分来源与各自许可
 README.md         总览（9 章）
+llms.txt          给 AI 模型看的速查索引（安装指引 / 工具 / 命令 / 面板 / 排障）
+skills/           dsh-purge-check/SKILL.md —— 破甲自查流程（AI 遇到破甲不生效时的排查步骤）
 CHANGELOG.md      更新日志（每个版本改了什么）
 .gitignore        排除 backup-*/ 、patch-probe.json 这类运行时产物
 ```
 
-合计 **88 个文件、约 1.7 MB**（`git ls-files` 全量，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
+合计 **97 个文件、约 1.7 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
 
 **运行时才会出现的（不进 git，`ls` 能看到别以为多了）：**
 
@@ -94,7 +96,7 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 
 > 红队的 `skills/` 和 `presets/` **不在本仓库**——那套是独立 bundle，见 [redteam.md](redteam.md)。
 > 早期版本带过 23 个技能和 3 个预设（238 KB）：0.3.2 删掉了，0.4.0 改成另外装，
-> 所以本仓库目录里不会再有它们。0.4.0 时文件数与体积从 35 / 0.87 MB 长到 37 / 1.0 MB
+> 所以本仓库目录里不会再有那批红队技能（本仓库的 `skills/` 只有破甲自查那一个 skill）。0.4.0 时文件数与体积从 35 / 0.87 MB 长到 37 / 1.0 MB
 > （多了 `patches/lib/core.mjs` 和 `test/core.test.js`）；0.4.8 删掉 region 门之后回到 35 / 605 KB。
 
 ## 更新日志

@@ -31,7 +31,7 @@ function fakeHome() {
 
 test('restore：App 版本变了不拒绝还原（只警告）', () => {
   // 守「App 更新后补丁层死锁」：restore 曾因 appMismatch 直接 return，
-  // 而面板「一键注入」必经一次 restore 还原，于是补丁打不上、还原也撤不掉。
+  // 而面板「一键开启」必经一次 restore 还原，于是补丁打不上、还原也撤不掉。
   const root = fakeEngine()
   const backupDir = path.join(root, 'bk')
   apply(root, {

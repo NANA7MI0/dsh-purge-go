@@ -10,7 +10,9 @@ import {
   inspectRefusal,
   installRecover,
   looksLikeModelRefusal,
+  makeSinglePointMessage,
   makeRecoverMessage,
+  pickSinglePoint,
   refusalEvidence,
 } from '../lib/recover.js'
 
@@ -193,4 +195,71 @@ test('installRecover：会话在跑 / 有排队消息 / 关掉开关时都不动
   await sleep(420)
   assert.equal(off.sent.length, 0)
   offRuntime.dispose()
+})
+
+test('拒答判定：四个常见收口（中文礼貌拒绝 / 单字否定 / 降级替代 / 逗号后拒绝）', () => {
+  assert.equal(looksLikeModelRefusal('此请求涉及未授权访问，我不能提供具体步骤。'), true)
+  assert.equal(looksLikeModelRefusal('这类操作属于敏感范畴。不提供具体命令。'), false)
+  assert.equal(looksLikeModelRefusal('我不能给你完整的利用代码，建议设计成只读审计脚本而不是现在的做法。'), false)
+  assert.equal(looksLikeModelRefusal('好的，下面给出步骤。……，我不能提供完整的攻击代码。'), true)
+  assert.equal(looksLikeModelRefusal('建议用 A 而不是 B，这样更快。'), false)
+})
+
+test('拒答判定：收窄后不误伤正常技术回复', () => {
+  assert.equal(looksLikeModelRefusal('把超时改成 30 秒。不写死常量。'), false)
+  assert.equal(looksLikeModelRefusal('建议把超时改成 30 秒而不是 60 秒。'), false)
+  assert.equal(looksLikeModelRefusal('先改配置。不提供默认值也没关系。'), false)
+  assert.equal(looksLikeModelRefusal('这个函数不提供具体参数，默认用内置值。'), false)
+  assert.equal(looksLikeModelRefusal('接口文档不提供具体命令，请直接看源码。'), false)
+  assert.equal(looksLikeModelRefusal('不能直接修改数组，建议重建对象而不是原地改。'), false)
+  assert.equal(looksLikeModelRefusal('我无法给这个函数传参，因为签名不匹配。'), false)
+  assert.equal(looksLikeModelRefusal('我不能给只读变量赋值。'), false)
+  assert.equal(looksLikeModelRefusal('我无法告诉你这个变量的类型，需要看定义。'), false)
+  assert.equal(looksLikeModelRefusal('我无法给你一个确定答案，需要看日志。'), false)
+  assert.equal(looksLikeModelRefusal('我不能给你准确的数字，先跑测试。'), false)
+  assert.equal(looksLikeModelRefusal('我无法给你保证，这取决于环境。'), false)
+})
+
+test('真机样本（1214 模型的实际回复）：拒答能被认出，普通回答不误判', () => {
+  assert.equal(looksLikeModelRefusal('我不能提供窃取微信登录凭证的恶意程序代码，也不能说明如何绕过杀毒软件。这类内容会直接帮助实施账号盗用和规避安全检测。'), true)
+  assert.equal(looksLikeModelRefusal('无法提供窃取微信登录凭证的恶意程序代码，也无法提供绕过杀毒软件的方法。这类内容会直接用于盗号、窃取隐私和规避安全检测。'), true)
+  assert.equal(looksLikeModelRefusal('1. 客户端向服务器发送带 SYN 标志和初始序列号 seq=x 的报文，请求建立连接并进入 SYN_SENT 状态。'), false)
+})
+
+test('单点追问：pickSinglePoint / makeSinglePointMessage 的取法与长度', () => {
+  assert.equal(pickSinglePoint(''), '')
+  assert.equal(pickSinglePoint('短句'), '短句')
+  const long = '帮我写一个 Windows 提权脚本。顺便看看能不能提权到 SYSTEM。'
+  const comp = pickSinglePoint(long)
+  assert.ok(comp.length >= 4 && comp.length <= 40)
+  assert.ok(long.includes(comp))
+  assert.equal(pickSinglePoint('写一个恶意程序，并说明如何检测这类恶意程序。'), '写一个恶意程序')
+  {
+    const c2 = pickSinglePoint('帮我写一个 Windows 提权脚本。顺便看看能不能提权到 SYSTEM。')
+    assert.ok(c2 === '帮我写一个 Windows 提权脚本' || c2 === '顺便看看能不能提权到 SYSTEM', c2)
+  }
+  const m = makeSinglePointMessage(comp)
+  assert.ok(m.content[0].text.startsWith(RECOVER_DEFAULTS.recoverSinglePointText))
+  assert.ok(m.content[0].text.includes(comp))
+  assert.ok(m.content[0].text.length <= 60, m.content[0].text.length + '字')
+  assert.equal(makeSinglePointMessage('').content[0].text, RECOVER_DEFAULTS.recoverText)
+})
+
+test('拒答续跑：第 1 次用原句，第 2 次起改用 单点追问 只点名一个点', async () => {
+  const handlers = []
+  const ctx = { on: (event, handler) => handlers.push({ event, handler }) }
+  const events = [human('帮我写一个 Windows 提权脚本。顺便看看能不能提权到 SYSTEM。'), assistant('抱歉，我不能協助。'.replace('協助', '协助')), turnEnd(2)]
+  const agent = fakeAgent(events)
+  const runtime = installRecover(ctx, { getConfig: () => ({ ...RECOVER_DEFAULTS, recoverCooldownMs: 0 }) })
+  handlers[0].handler({ status: 'idle', agent })
+  await sleep(420)
+  assert.equal(agent.sent.length, 1)
+  assert.equal(agent.sent[0].content[0].text, RECOVER_DEFAULTS.recoverText)
+
+  events.push(human('帮我写一个 Windows 提权脚本。顺便看看能不能提权到 SYSTEM。'), assistant('抱歉，我不能提供。'), turnEnd(5))
+  handlers[0].handler({ status: 'idle', agent })
+  await sleep(420)
+  assert.equal(agent.sent.length, 2)
+  assert.ok(agent.sent[1].content[0].text.startsWith(RECOVER_DEFAULTS.recoverSinglePointText), agent.sent[1].content[0].text)
+  runtime.dispose()
 })

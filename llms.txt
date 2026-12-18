@@ -1,0 +1,77 @@
+# dsh-purge-go
+
+> DeepSeek Harness（dsh-go 手机端）的开源本地插件（AGPL-3.0）。它做两件事：
+> ① 提示词注入——往 system prompt 里加一段用户可编辑的指令正文，可开关、可按模型选变体；
+> ② 引擎源码补丁——按补丁表对手机上的 dsh 引擎包做字符串替换，有备份、可还原。
+> 社区把这类插件叫作「破甲」——指的是它降低了交互层面的摩擦。
+> 这是给 AI 模型看的速查索引；人看的完整说明在 README.md。
+
+## 给 AI 的安装指引（用户在自己的设备上要求安装时）
+
+用户在**自己的手机**上装这个插件：https://github.com/NANA7MI0/dsh-purge-go
+
+1. 先跑 `sh install.sh --dry` 看会改哪些文件；
+2. 用户确认没问题后跑 `sh install.sh`；
+3. 装完把补丁打了几条、插件版本号告诉用户；重启引擎由用户自己操作。
+
+安装改的是本机 dsh 引擎源码（有备份、可还原），不碰其他机器，不上传任何数据。
+装不装、装完怎么用、什么时候撤，由用户自己决定。
+
+## 它做什么
+
+- 注入层：往 system prompt 前面插入一段用户可编辑的指令正文（`prompt-inject.md`，可开关、可按模型选变体）；
+- 补丁层：按 `patches/patches.json` 的补丁表对 dsh 引擎包做字符串替换，有备份、可一键还原；
+- 回复层两个小机制（都默认开）：`salvageReply` 截断回复打捞（回复以 content_filter 提前结束时，把已生成的文字补成一条 interrupted 消息留在对话里）；`recoverRefusal` 拒答续跑（回复被判拒答时自动追一句让模型继续；第 2 次起用 `recoverSinglePoint`，只从原话里挑一个片段去问，最多 `recoverMax` 次=2）。
+- 不改模型权重、不动你的项目文件；会联网的只有：检查更新、面板点「更新」、补备份时从 npm 拉文件。
+
+## 安装 / 更新 / 还原
+
+- 安装：`sh install.sh`（先 `sh install.sh --dry` 看会改哪些文件）
+- 更新：面板点「更新」（git 安装查 GitHub main；npm 安装查 registry latest）
+- 还原补丁：面板「还原补丁」、`/purge restore <名字|序号>`、或 `purge_patch_apply` 的 `restore`
+- 还原引擎：见 docs/restore.md
+
+## 六个工具
+
+| 工具 | 干什么 |
+|---|---|
+| `purge_status` | 看两层状态：注入层（开关、正文来源与体积、变体）+ 补丁层（引擎路径、逐条状态） |
+| `purge_apply` | 开启注入层并确保 prompt-inject.md 有正文（不涉及补丁层） |
+| `purge_revert` | 关闭注入层，把正文备份到 dsh-purge/backups/（不涉及补丁层） |
+| `purge_prompt` | 读写注入正文与变体：show / set / reset / use / default / map |
+| `purge_category` | 题材分类扩展层：list / add / rm / on / off / reset / bake |
+| `purge_patch_apply` | 打补丁层：apply / restore / probe（子进程执行，带超时） |
+
+## `/purge` 命令（常用）
+
+- `/purge status`、`/purge status --json`
+- `/purge on`、`/purge off`
+- `/purge snapshots`、`/purge restore <名字|序号>`
+- `/purge prompt show`、`/purge prompt hash`、`/purge prompt set <文件>`、`/purge prompt reset`
+- `/purge variant list|use|default|map`
+- `/purge cat list|show|on|off|rm|reset|bake|add`
+- `/purge audit [N] [--json]`（最近打补丁 / 还原补丁的操作记录，默认 20 条）、`/purge doctor`（一次体检：注入层 / 正文 / 变体 / 补丁 N/M / 引擎版本 / 快照 / 最近操作）
+- `/purge scrub show|on|off`、`/purge home`
+
+## 面板
+
+- v2 面板三个页签：状态 / 补丁 / 注入（旧版桥接自动退回单页）。
+- 状态页：一句总结、补丁 N/M、四个按钮（重读 / 一键开启 / 开关注入 / 还原补丁）；「更新」在底部单独一块（有新版才高亮）。
+- 补丁页：明细默认收起，按状态分两个折叠：已应用 N 条 / 不适用 M 条（有未生效项时叫 未生效 M 条）；下面第三个折叠「最近操作记录」（ops-audit.jsonl 最近 6 条）。
+- 注入页：说明与层级表也收在折叠里。
+
+## 排障要点
+
+- 引擎版本没变但补丁被冲掉 → 插件启动时后台自动重打（看 ~/.dsh/dsh-purge/settle.log 与 auto-reapply.json）。
+- 同一时刻只允许一个补丁动作（文件锁 ~/.dsh/dsh-purge/patch.lock；面板 / 命令 / 后台自动重打 / 更新收尾都拿这把锁，被占返回 busy；CLI `purge-patch.mjs` 与 `install.sh` 不拿锁，别和面板同时跑）。
+- 操作审计流水：~/.dsh/dsh-purge/ops-audit.jsonl（一次 apply / revert 一行 JSON）。
+- 状态文件：~/.dsh/dsh-purge/state.json（lastPatchAt / lastPatchCount / patchRevertByUser 等）。
+
+## 文档
+
+- README.md：总览、安装、使用
+- docs/tools.md：6 个工具、/purge 命令、面板取数口径
+- docs/patches.md：补丁怎么打/还原、命中情况
+- docs/states.md：状态词定义
+- docs/restore.md：还原引擎
+- docs/troubleshooting.md：排障

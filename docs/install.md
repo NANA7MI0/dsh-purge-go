@@ -90,7 +90,7 @@ git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-pu
 |---|---|---|
 | `sh install.sh` | 打补丁 → 建原生界面目录 → `dsh plugin add` | 脚本自己：`node patches/purge-patch.mjs apply --backup ...`（**不走 settle.mjs**）；装完提示划掉 App 重启 |
 | 面板「更新」 | git 克隆：`git pull` 或下载归档覆盖；npm 安装：`dsh plugin add dsh-go-purge@<版本>` | `runSettleSteps`（还原 → 重打 → 同步原生 → 关注入）|
-| `dsh plugin add dsh-go-purge@<版本>`（npm）| 从 npm 装/升级 | 装完在面板点「一键注入」；引擎版本升到适配清单里的版本时会自动重打 |
+| `dsh plugin add dsh-go-purge@<版本>`（npm）| 从 npm 装/升级 | 装完在面板点「一键开启」；引擎版本升到适配清单里的版本时会自动重打 |
 
 **预演**：`sh install.sh --dry` 会逐行打 `would edit <文件> :: <补丁号,补丁号>`——就是真装会覆盖哪些文件、重打哪几条补丁；和上面几条路用的是同一份 `lib/` 文件树。
 
