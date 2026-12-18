@@ -10,6 +10,9 @@ import {
   findReusableBackup, pruneOtherBackups, patchRevert,
 } from '../lib/ops.js'
 
+// 隔离仓库根（默认会扫 repo 根的 backup-*）
+process.env.DSH_PURGE_REPO_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-guards-repo-'))
+
 /** 造一个最小引擎：一个包里一个可替换的文件。 */
 function fakeEngine() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-guard-'))
@@ -173,7 +176,7 @@ test('patchRevert：还原后引擎还有残留时不能报成功', () => {
     engine: { version: "0.2.2-rc.1" },
     files: [{ rel: "dsh-alpha/lib/index.js", hash: "h" }],
   }))
-  const r = patchRevert(home, { root })
+  const r = patchRevert(home, { root, repoRoot: home + '/no-repo' })
   // 不管它最后选的是哪份，只要引擎还带痕迹就不能 ok
   if (r.ok) {
     assert.equal(countPatchTraces(root), 0, "报了 ok 就必须真的撤干净")

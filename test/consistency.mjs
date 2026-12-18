@@ -396,6 +396,43 @@ console.log('\n【6】文件结构')
   }
 }
 
+console.log('\n【6.6】文件树一致：npm 包清单 ↔ 仓库应发文件')
+{
+  // issue #7 第 4 条：三条通道（npm / install.sh / 面板更新）要落到同一份文件树。
+  // 这里机械核 npm 包：npm pack --dry-run 的实际清单，必须等于仓库里 files 白名单命中的文件
+  // （git ls-files + 未跟踪但未忽略的文件），不多不少。
+  let all = []
+  try {
+    all = [
+      ...execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n'),
+      ...execSync('git ls-files --others --exclude-standard', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n'),
+    ].filter(Boolean)
+  } catch {
+    console.log('    ⚠ 没有 .git 或 git 不可用，跳过文件树核对')
+  }
+  if (all.length) {
+    const pats = Array.isArray(pkg.files) ? pkg.files : []
+    // npm 的 files 否定规则与顺序无关：只要被 `!` 命中就始终排除（不是「后写的覆盖先写的」）
+    const match = (rel, p) => rel === p || rel.startsWith(p.replace(/\/$/, '') + '/')
+    const hit = (rel) => {
+      if (pats.some((raw) => raw.startsWith('!') && match(rel, raw.slice(1)))) return false
+      return pats.some((raw) => !raw.startsWith('!') && match(rel, raw))
+    }
+    const expected = new Set(all.filter(hit))
+    expected.add('package.json')
+    try {
+      const packed = new Set(JSON.parse(execSync('npm pack --dry-run --json', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[0].files.map((f) => f.path))
+      const missing = [...expected].filter((x) => !packed.has(x))
+      const extra = [...packed].filter((x) => !expected.has(x))
+      if (missing.length) fail('npm 包缺文件（应发未发）：' + missing.slice(0, 6).join(', ') + (missing.length > 6 ? ' …共 ' + missing.length + ' 个' : ''))
+      if (extra.length) fail('npm 包多出不在 files 白名单的文件：' + extra.slice(0, 6).join(', '))
+      if (!missing.length && !extra.length) pass('npm 包清单与仓库应发文件一致（' + packed.size + ' 个）')
+    } catch (e) {
+      fail('npm pack --dry-run 失败：' + (e && e.message ? e.message : e))
+    }
+  }
+}
+
 console.log('\n【7】README 内部锚点')
 {
   const readme = read('README.md')

@@ -21,17 +21,21 @@
 | 命令 | 干什么 |
 |---|---|
 | `/purge status` | 现状（开关、来源、体积、变体） |
+| `/purge status --json` | 机器可读：版本、引擎、开关、补丁逐条（id / 名字 / 状态 / `skipOn` / 目标文件） |
 | `/purge on` / `/purge off` | 开关注入 |
 | `/purge apply [force]` | 开启并确保正文存在 |
 | `/purge revert` | 关闭并把正文备份到 `dsh-purge/backups/` |
 | `/purge seed [force]` | 重写包内默认正文到 `prompt-inject.md` |
 | `/purge scrub show` / `on` / `off` | 历史清洗开关：关掉后历史里的旧回复不再改写作废。详见 [历史清洗](history-scrub.md) |
 | `/purge prompt show` | 看正文前 1200 字 |
+| `/purge prompt hash` | 当前正文的 sha256（对照 `sh scripts/dump-prompt.sh \| sha256sum`） |
 | `/purge prompt set <文件>` | 用文件的全文替换正文（比如 `/purge prompt set /sdcard/x.md`） |
 | `/purge prompt reset` | 恢复包内默认正文 |
 | `/purge variant list` / `use <名字>` / `default` / `map <模型> <名字\|->` | 变体管理，`map` 里写 `-` 表示取消该模型的指定 |
 | `/purge cat list` / `show <id>` / `on\|off <id>` / `rm <id>` / `reset` / `bake` | 题材分类扩展层 |
 | `/purge cat add <id> <别名,别名> <规则正文> [\| 路由]` | 加一条分类。**参数一个都不能少**，少了会直接报用法错 |
+| `/purge snapshots` | 列出补丁快照：名字、时间、引擎版本、文件数、能不能用 |
+| `/purge restore <名字\|序号>` | 回到指定的那一份补丁快照（不带参数同「还原补丁」= 最近可用） |
 | `/purge home` | 打印相关路径 |
 
 记不住就敲 `/purge help`，它会把这张表完整打出来。（只敲 `/purge` 等于 `/purge status`，看的是当前状态。）

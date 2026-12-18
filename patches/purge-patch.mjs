@@ -20,7 +20,8 @@ import path from "node:path";
 import * as core from "./lib/core.mjs";
 // 面板和 CLI 必须走同一套「先还原再重打」的逻辑，否则两条路行为分叉：
 // 用户点按钮是一个结果，跑 install.sh 是另一个结果，出问题永远查不清。
-import { findReusableBackup, pruneOtherBackups, hasPatchTraces, enginePatched, missingBackupFiles } from "../lib/ops.js";
+import { findReusableBackup, pruneOtherBackups, mirrorBackup, hasPatchTraces, enginePatched, missingBackupFiles } from "../lib/ops.js";
+import { fileURLToPath } from "node:url";
 import { dshHome } from "../lib/home.js";
 // 补备份要用它：面板路径（update-worker）和 CLI 必须做同样的事，否则两条路行为分叉。
 import { prepareBackup } from "../lib/prepare.js";
@@ -241,6 +242,18 @@ if (cmd === "probe") {
       pruneOtherBackups(dshHome(), report.backupDir);
     } catch {
       /* 清不掉不影响补丁本身 */
+    }
+    // 副备份：和面板路径一致——主备份在 home 的 patch-backup 下时，复制一份到仓库根 backup-<主名>-m
+    try {
+      // 先规范化两边：DSH_HOME 可能带尾斜杠/是相对路径，字符串前缀比会漏
+      const absBackup = path.resolve(report.backupDir);
+      const homeBase = path.resolve(dshHome(), "dsh-purge", "patch-backup") + path.sep;
+      if (absBackup.startsWith(homeBase)) {
+        const repoRoot = process.env.DSH_PURGE_REPO_ROOT || path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+        mirrorBackup(absBackup, repoRoot);
+      }
+    } catch {
+      /* 副备份失败不影响主流程 */
     }
   }
   for (const line of report.logs) console.log(line);

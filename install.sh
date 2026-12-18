@@ -16,6 +16,7 @@ set -e
 # 统一用 DSH_HOME（插件侧 dshHome() 认这个），否则用户改了 DSH_HOME 时
 # 备份会落在插件找不到的地方——「还原补丁」报没有备份，旧备份也不会被 prune。
 DSH_ROOT="${DSH_HOME:-$HOME/.dsh}"
+DSH_ROOT="${DSH_ROOT%/}"
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 PROFILE=web

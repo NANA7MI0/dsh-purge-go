@@ -84,6 +84,18 @@ git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-pu
 > 想连补丁层和原生界面目录一次装齐，首次仍推荐上面的 `install.sh` / `git pull`。iOS 直接从 npm 装（见 [ios.md](ios.md)）。
 > 想知道拿到的是不是最新，跑 `npm view dsh-go-purge version` 对一下 [Releases](https://github.com/NANA7MI0/dsh-purge-go/releases) 上的版本号。
 
+## 三条安装 / 更新通道，落到同一份文件
+
+| 通道 | 做什么 | 收尾 |
+|---|---|---|
+| `sh install.sh` | 打补丁 → 建原生界面目录 → `dsh plugin add` | 脚本自己：`node patches/purge-patch.mjs apply --backup ...`（**不走 settle.mjs**）；装完提示划掉 App 重启 |
+| 面板「更新」 | git 克隆：`git pull` 或下载归档覆盖；npm 安装：`dsh plugin add dsh-go-purge@<版本>` | `runSettleSteps`（还原 → 重打 → 同步原生 → 关注入）|
+| `dsh plugin add dsh-go-purge@<版本>`（npm）| 从 npm 装/升级 | 装完在面板点「一键注入」；引擎版本升到适配清单里的版本时会自动重打 |
+
+**预演**：`sh install.sh --dry` 会逐行打 `would edit <文件> :: <补丁号,补丁号>`——就是真装会覆盖哪些文件、重打哪几条补丁；和上面几条路用的是同一份 `lib/` 文件树。
+
+**文件树同源**：npm 包的清单（`npm pack --dry-run --json`）与仓库 `package.json` 的 `files` 白名单逐文件一致——`node test/consistency.mjs` 的【6.6】会核，缺/多文件直接报出来。
+
 ## 在 App 终端里自己装（分步 + 截图）
 
 **此插件已经设计成用户安装可以不依赖任何自动化**：App 自带终端，用户手动粘命令即可，命令见下文。
