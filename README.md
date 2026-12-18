@@ -1,7 +1,5 @@
 # dsh-purge-go
 
-> 派生自 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)（小杨 / YuJunZhiXue）；按 AGPL-3.0 发布，来源明细见第 9 节「来源」。
-
 把 **dsh-purge**（基于社区维护版）移植适配到 **dsh-go** 中，只保留核心功能——**提示词注入**和**引擎源码补丁**，其他功能在手机端没有落点，一并抛弃。
 
 社区把这类插件统称「破甲」（下文沿用这个叫法，胶囊上的字也是这么写的）。它不改模型权重、不动你的项目文件；**破甲动作本身不发任何网络请求**——会联网的只有「更新」（拉新代码）和「补备份」（从 npm 取原始文件）。
@@ -568,6 +566,8 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 ---
 
 ## 9. 来源
+
+本仓库派生自 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)（小杨 / YuJunZhiXue）的补丁表与社区维护版，注入层直接引用 [LanJinGod/dsh-purge-go](https://github.com/LanJinGod/dsh-purge-go)；按 AGPL-3.0 发布。
 
 | 部分 | 作者 |
 |---|---|
