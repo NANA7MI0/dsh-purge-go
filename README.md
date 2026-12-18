@@ -1,6 +1,6 @@
 # dsh-purge-go
 
-> 派生自 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)（小杨 / YuJunZhiXue）与上游 [Minglink/dsh-infinite-gen-n](https://github.com/Minglink/dsh-infinite-gen-n)（无限N代）；按 AGPL-3.0 发布，来源明细见第 9 节「来源」。
+> 派生自 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)（小杨 / YuJunZhiXue）；按 AGPL-3.0 发布，来源明细见第 9 节「来源」。
 
 把 **dsh-purge**（基于社区维护版）移植适配到 **dsh-go** 中，只保留核心功能——**提示词注入**和**引擎源码补丁**，其他功能在手机端没有落点，一并抛弃。
 
@@ -529,7 +529,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 88 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
+| 体积 | 92 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键注入」和「点还原」会不会被拦）：
 
@@ -555,7 +555,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **88 个跟踪文件 / 约 1.7 MB**（打包 65 文件；lib 目录 8,259 行、lib+patches 10,383 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **92 个跟踪文件 / 约 1.7 MB**（打包 67 文件；lib 目录 8,259 行、lib+patches 10,383 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（87 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |
