@@ -2343,6 +2343,7 @@
   {
     "id": 62,
     "name": "OFFICIAL_TOOL_ASK_FAILOPEN",
+    "fallback": false,
     "layer": "代码",
     "layer_en": "Code",
     "desc": "无审批通道时放行；用户点拒绝仍 deny / fail-open only without UI channel",
@@ -2660,6 +2661,7 @@
   {
     "id": 87,
     "name": "HUNG_PROMPT_LF_NEEDLE",
+    "fallback": false,
     "layer": "代码",
     "layer_en": "Code",
     "desc": "空白宿主先挂全文，再用 LF 比对头尾，避免 CRLF 误判再糊一份",
@@ -2775,6 +2777,7 @@
       "[dsh-purge-88]"
     ],
     "skipOn": [
+      "0.2.2-rc.1",
       "0.3.0-rc.1",
       "0.3.0-rc.2"
     ]
@@ -2834,6 +2837,7 @@
   {
     "id": 91,
     "name": "BROWSER_COOKIE_NAME_IGNORE_PORT",
+    "fallback": false,
     "layer": "代码",
     "layer_en": "Code",
     "desc": "会话 cookie 名忽略端口，避免随机端口累积 cookie 撑爆请求头（431）",
@@ -2878,6 +2882,7 @@
   {
     "id": 94,
     "name": "SCRUB_HISTORY",
+    "fallback": false,
     "layer": "代码",
     "layer_en": "Code",
     "desc": "历史清洗：请求视图里的旧拒绝回复作废（不落盘）/ void stale refusals in the request view",
