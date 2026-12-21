@@ -77,6 +77,7 @@ try {
     ops: await import(path.join(here, '..', 'lib', 'ops.js')),
     sync: await import(path.join(here, '..', 'lib', 'sync.js')),
     state: await import(path.join(here, '..', 'lib', 'state.js')),
+    prepare: await import(path.join(here, '..', 'lib', 'prepare.js')),
   }
 } catch (error) {
   log('import', 'failed', { error: String(error && error.message) })
@@ -87,12 +88,14 @@ log('start', 'enter', { home, root, wasOn })
 
 // 六步收尾统一走 lib/settle-steps.mjs —— 和 update-worker 共用同一份，
 // 免得「点按钮能打上、跑 install.sh 打不上」这种分叉再次出现。
-// settle 这条路径不传 prepare：它本身就是「已经更新完、只做收尾」，
-// 补备份在 update-worker 和 purge-patch 里各自做过了。
+// update-worker 现在也是另起进程调这里（不在自己进程里 import 新代码，避开 ESM 旧缓存），
+// 所以两条路的收尾完全一致：都带 prepare（缺文件的备份从 npm 补）。
 const { runSettleSteps } = await import(path.join(path.dirname(new URL(import.meta.url).pathname), 'lib', 'settle-steps.mjs'))
 const { problems } = await runSettleSteps({
-  home, root, wasOn, ops: mods.ops, sync: mods.sync, state: mods.state, log,
+  home, root, wasOn, ops: mods.ops, sync: mods.sync, state: mods.state, prepare: mods.prepare, log,
 })
 
 log('done', problems.length ? 'with-problems' : 'clean', { problems })
+// 给调用方（update-worker）读的一行结论；其它路径 stdio 是 ignore，不受影响。
+try { console.log(JSON.stringify({ problems })) } catch { /* 输出不了不影响退出码 */ }
 process.exit(problems.length ? 1 : 0)

@@ -3,8 +3,8 @@
 // 这套步骤原本在 settle.mjs 与 update-worker.mjs 里各写一遍，只有后者带 topUp，
 // 于是「点按钮能补备份、跑 install.sh 不能」。抽成共用后要保证：
 //   ① 每一步失败都记进 problems，不静默吞掉；
-//   ② 没有 prepare 时不做 topUp（settle 路径不该多跑一次网络）；
-//   ③ 有 prepare 时在还原之前补备份。
+//   ② 不传 prepare 的调用方（如测试/别的入口）不做 topUp；
+//   ③ 传了 prepare（settle.mjs 与 update-worker 这两条更新收尾都会传）就在还原之前补备份。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runSettleSteps } from '../patches/lib/settle-steps.mjs'

@@ -7,7 +7,7 @@ import os from 'node:os'
 import { apply, restore } from '../patches/lib/core.mjs'
 import {
   missingBackupFiles, countPatchTraces, hasPatchTraces,
-  findReusableBackup, pruneOtherBackups, patchRevert,
+  findReusableBackup, pruneOtherBackups, patchRevert, backupCoversAll,
 } from '../lib/ops.js'
 
 // 隔离仓库根（默认会扫 repo 根的 backup-*）
@@ -128,6 +128,17 @@ test('findReusableBackup：备份缺一个当前目标文件就不复用', () =>
 
   // 不传 requiredRels 时按老行为仍可选（向后兼容）
   assert.ok(findReusableBackup(home, version), '不传 requiredRels 时不该硬拦')
+})
+
+test('backupCoversAll：新备份没覆盖全部目标文件时返回 false', () => {
+  // 守「新备份不完整也 prune 旧备份」：0.8.1 → 0.9.6 更新时新备份只 45 个文件、目标 47 个，
+  // 旧备份被删之后重启就卡在「引擎里还留着上次打的补丁」。
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-cover-'))
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ files: ['a.js', { rel: 'b.js' }] }))
+  assert.equal(backupCoversAll(dir, new Set(['a.js', 'b.js'])), true)
+  assert.equal(backupCoversAll(dir, new Set(['a.js', 'c.js'])), false)
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-cover2-'))
+  assert.equal(backupCoversAll(empty, new Set(['a.js'])), false, '读不到 manifest 当没覆盖')
 })
 
 test('pruneOtherBackups：keepDir 不在备份根下时一份都不删', () => {

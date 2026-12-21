@@ -20,7 +20,7 @@ import path from "node:path";
 import * as core from "./lib/core.mjs";
 // 面板和 CLI 必须走同一套「先还原再重打」的逻辑，否则两条路行为分叉：
 // 用户点按钮是一个结果，跑 install.sh 是另一个结果，出问题永远查不清。
-import { findReusableBackup, pruneOtherBackups, mirrorBackup, hasPatchTraces, enginePatched, missingBackupFiles, appendOpsAudit } from "../lib/ops.js";
+import { findReusableBackup, pruneOtherBackups, mirrorBackup, hasPatchTraces, enginePatched, missingBackupFiles, appendOpsAudit, backupCoversAll } from "../lib/ops.js";
 import { fileURLToPath } from "node:url";
 import { dshHome } from "../lib/home.js";
 import { writeState } from "../lib/state.js";
@@ -239,8 +239,20 @@ if (cmd === "probe") {
   // applied=0 时 report.backupDir 要么为空（apply 早返回），要么存的是「已还原成原始」
   // 的那份副本——后者是有效快照，这时候清掉别人等于把用户的还原凭据顺手删了。
   if (!has("dry") && report && report.backupDir && report.errors.length === 0 && Number(report.applied) > 0) {
+    // 与面板 patchApply 一致：新备份得先覆盖当前全部补丁目标文件，才有资格删旧备份。
+    // 只靠「有 manifest.json」就 prune，会把完整旧备份删掉、只剩一份还原不全的新备份。
+    let coversAll = false;
     try {
-      pruneOtherBackups(dshHome(), report.backupDir);
+      const requiredRels = new Set();
+      for (const row of core.probe(root)) {
+        for (const f of row.files || []) {
+          try { requiredRels.add(path.relative(root, f)); } catch { /* 跳过 */ }
+        }
+      }
+      coversAll = backupCoversAll(report.backupDir, requiredRels);
+    } catch { coversAll = false; }
+    try {
+      if (coversAll) pruneOtherBackups(dshHome(), report.backupDir);
     } catch {
       /* 清不掉不影响补丁本身 */
     }

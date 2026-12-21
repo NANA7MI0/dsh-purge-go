@@ -226,50 +226,45 @@ setState({ status: 'running', from: before, to: after, via })
 log('downloaded', 'ok', { via, before, after })
 
 // 2. 收尾：关注入 → 还原补丁 → 按新版本重打 → 同步原生目录 → 恢复注入
-let mods = null
-try {
-  const here = path.dirname(new URL(import.meta.url).pathname)
-  mods = {
-    ops: await import(path.join(here, '..', 'lib', 'ops.js')),
-    sync: await import(path.join(here, '..', 'lib', 'sync.js')),
-    state: await import(path.join(here, '..', 'lib', 'state.js')),
-    prepare: await import(path.join(here, '..', 'lib', 'prepare.js')),
-  }
-} catch (error) {
-  fail('加载插件模块失败：' + String(error && error.message).slice(0, 80))
-}
-
-// 只留这行用到的；其余解构（patchRevert/patchApply/syncNative/setEnabled）
-// 已经搬进 lib/settle-steps.mjs，留着会变成「看着在用、其实没人调」的死变量。
-const { readState } = mods.state
-
+//
+// 必须另起一个 node 进程来跑，不能在本进程 import 新代码：
+// 本进程在探测引擎目录时已经 import 过 patches/lib/core.mjs，Node 的 ESM 缓存
+// 会把那份**旧** core 一直留在内存里；替换仓库后再 import lib/ops.js，它 import 的
+// '../patches/lib/core.mjs' 解析到同一个 URL，拿到的还是旧 core。结果就是
+// 「新版 patches.json + 旧版 core」混跑：旧 core 不认 targets[].when，把目标算错、
+// 备份少几个文件，收尾还会把完整的旧备份 prune 掉，重启后卡在「留着补丁痕迹」。
+// 另起进程加载的是替换后的新代码，没有这份缓存。
 let wasOn = true
 try {
-  wasOn = readState(home).enabled !== false
+  const st = JSON.parse(fs.readFileSync(path.join(home, 'dsh-purge', 'state.json'), 'utf8'))
+  wasOn = st.enabled !== false
 } catch {
   wasOn = true
 }
 
-// 收尾六步统一走 lib/settle-steps.mjs —— 和 settle.mjs 共用同一份。
-// 以前两处各写一遍、只有这里带 topUp，于是「点按钮能补备份、跑 install.sh 不能」，
-// 同一台机器两条路结果不同。
-// 不能复用上面 try 块里的 here（const 在块内），这里重算一次路径。
-// 这个 import 必须包 try：上面 mods 那段（218-221 行）就有 try，
-// 而这里没有。它一旦失败（文件缺失、新代码语法错、磁盘读不出来），
-// 异常直接抛出 worker，进程没了但状态还停在 running——
-// 面板的「更新」按钮要等 10 分钟超时才回来。
 let problems = []
 try {
-  const { runSettleSteps } = await import(
-    path.join(path.dirname(new URL(import.meta.url).pathname), 'lib', 'settle-steps.mjs'),
-  )
-  const res = await runSettleSteps({
-    home, root, wasOn,
-    ops: mods.ops, sync: mods.sync, state: mods.state,
-    prepare: mods.prepare,   // 只有这条路径补备份：它跑在「拉完新代码、还没还原」的时刻
-    log,
+  const here = path.dirname(new URL(import.meta.url).pathname)
+  const script = path.join(here, 'settle.mjs')
+  if (!fs.existsSync(script)) throw new Error('找不到 patches/settle.mjs')
+  const res = await new Promise((resolve) => {
+    // 不设总超时：settle 现在带 prepare（缺文件的备份要从 npm 补，单个包就可能 120 秒，
+    // 还能连着补几个），再加重打时每文件 node --check。旧实现本来就没有总超时；
+    // 这里加上会 SIGTERM 杀在还原/重打中途，反而留下半截状态。
+    execFile(process.execPath, [script, home, root, wasOn ? '1' : '0'], {
+      cwd: here,
+      maxBuffer: 4 * 1024 * 1024,
+    }, (error, stdout, stderr) => resolve({ error, stdout, stderr }))
   })
-  problems = Array.isArray(res?.problems) ? res.problems : []
+  const last = String(res.stdout || '').trim().split('\n').filter(Boolean).pop() || ''
+  try {
+    const parsed = JSON.parse(last)
+    problems = Array.isArray(parsed && parsed.problems) ? parsed.problems : []
+  } catch {
+    problems = res.error
+      ? ['收尾进程没跑完：' + String(res.error.message || res.error).slice(0, 60)]
+      : []
+  }
 } catch (error) {
   problems = ['收尾没跑起来：' + String(error?.message || error).slice(0, 60)]
   log('settle', 'failed', { error: String(error?.message || error).slice(0, 120) })
