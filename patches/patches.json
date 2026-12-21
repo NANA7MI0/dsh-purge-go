@@ -2661,7 +2661,6 @@
   {
     "id": 87,
     "name": "HUNG_PROMPT_LF_NEEDLE",
-    "fallback": false,
     "layer": "代码",
     "layer_en": "Code",
     "desc": "空白宿主先挂全文，再用 LF 比对头尾，避免 CRLF 误判再糊一份",
@@ -2777,7 +2776,6 @@
       "[dsh-purge-88]"
     ],
     "skipOn": [
-      "0.2.2-rc.1",
       "0.3.0-rc.1",
       "0.3.0-rc.2"
     ]
