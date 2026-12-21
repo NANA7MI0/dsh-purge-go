@@ -329,7 +329,7 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
 重启后开一个新会话（旧会话的 system 已写进历史，顶不动），任选一种确认：
 
 ```sh
-# ① 看正文有没有自动落盘（约 27 KB，比包内那份大——会拼上题材分类扩展）
+# ① 看正文有没有自动落盘（约 24.4 KB，就是包内主正文那份；题材分类扩展不写进文件，组装时才拼）
 ls -l ~/.dsh/prompt-inject.md
 
 # ② 看状态文件
@@ -355,7 +355,7 @@ cat ~/.dsh/dsh-purge/state.json            # 应该有 "enabled": true
 
 ```sh
 sh scripts/dump-prompt.sh | sha256sum
-# 0.9.2 的默认正文：7c0e231b77539019379ca6dac867b4654f1ad709c6846326cbb8ccfa22649efc（25007 字节）
+# 当前的默认正文：a101492b3269d0c72581d9c9e74d889291747334ff2d6035ffdf5d534545ad22（25018 字节）
 ```
 
 装好之后在输入框敲 `/purge prompt hash`：它算的是当前 `~/.dsh/prompt-inject.md` 的 sha256——没改过正文时两边哈希一样，改过就不一样。
@@ -536,7 +536,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 97 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
+| 体积 | 98 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键开启」和「点还原」会不会被拦）：
 
@@ -562,7 +562,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **97 个文件 / 约 1.7 MB**（打包 70 文件；lib 目录 8,857 行、lib+patches 11,012 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **98 个文件 / 约 1.7 MB**（打包 70 文件；lib 目录 8,873 行、lib+patches 11,028 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（87 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |

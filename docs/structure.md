@@ -62,8 +62,8 @@ patches/          patches.json（87 条）
   native-sync.mjs       只做一件事：把仓库的 lib/ 重拷一份到原生界面目录（面板「更新」在副本落后时调它，不碰补丁）
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
-test/             24 个文件，分三类：
-                    · 单元测试 22 个（*.test.js，node --test 跑）
+test/             25 个文件，分三类：
+                    · 单元测试 23 个（*.test.js，node --test 跑）
                     · 场景测试 scenarios.mjs（造真实故障状态，验用户看到的那句话对不对）
                     · 一致性检查 consistency.mjs（版本号 / 面板描述 / 补丁数字 / 状态词 /
                       工具名 / 文件结构 / README 锚点 / 跨文件锚点，逐项与代码对照。
@@ -80,7 +80,7 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 .gitignore        排除 backup-*/ 、patch-probe.json 这类运行时产物
 ```
 
-合计 **97 个文件、约 1.7 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
+合计 **98 个文件、约 1.7 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
 
 **运行时才会出现的（不进 git，`ls` 能看到别以为多了）：**
 

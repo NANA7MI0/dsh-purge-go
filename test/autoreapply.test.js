@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { shouldAutoReapply, shouldAutoReapplyOnLoss, isAutoReapplyBlocked, readAutoReapply, autoReapplyCommand } from '../lib/autoreapply.js'
+import { shouldAutoReapply, shouldAutoReapplyOnLoss, isAutoReapplyBlocked, readAutoReapply, autoReapplyCommand, clearAutoReapplyResult } from '../lib/autoreapply.js'
 import { writeState, readState } from '../lib/state.js'
 
 test('shouldAutoReapply：只有版本变了才自动重打', () => {
@@ -61,6 +61,23 @@ test('isAutoReapplyBlocked：失败或 5 分钟内还在跑时拦下', () => {
   assert.equal(isAutoReapplyBlocked(home), false, '超过 5 分钟的 running 当死进程')
   fs.writeFileSync(f, JSON.stringify({ status: 'done', at: new Date().toISOString() }))
   assert.equal(isAutoReapplyBlocked(home), false)
+})
+
+test('clearAutoReapplyResult：done 清掉；failed/running 保留', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-ar-clear-'))
+  const dir = path.join(home, 'dsh-purge')
+  fs.mkdirSync(dir, { recursive: true })
+  const f = path.join(dir, 'auto-reapply.json')
+  fs.writeFileSync(f, JSON.stringify({ status: 'done', engine: '0.3.0-rc.2', applied: 56 }))
+  clearAutoReapplyResult(home)
+  assert.equal(readAutoReapply(home), null)
+  assert.equal(fs.existsSync(f), false)
+  fs.writeFileSync(f, JSON.stringify({ status: 'running', engine: '0.3.0-rc.2' }))
+  clearAutoReapplyResult(home)
+  assert.equal(readAutoReapply(home).status, 'running')
+  fs.writeFileSync(f, JSON.stringify({ status: 'failed', engine: '0.3.0-rc.2' }))
+  clearAutoReapplyResult(home)
+  assert.equal(readAutoReapply(home).status, 'failed')
 })
 
 test('autoReapplyCommand：把 home / 引擎版本 / 引擎根都透传给后台脚本', () => {

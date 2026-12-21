@@ -338,7 +338,7 @@ if (cfg.seedPrompt !== false) seedInject(home)                      // 落盘默
 if (!isFile(statePath(home))) writeState(home, { enabled: cfg.enabled !== false })  // 状态默认开启
 ```
 
-也就是：`~/.dsh/prompt-inject.md` 自动写好（包内默认正文 21306 字符，拼上题材分类扩展后 22746 字符、约 27 KB），
+也就是：`~/.dsh/prompt-inject.md` 自动写好（包内默认正文 21084 字符，拼上题材分类扩展后 22525 字符、约 26.2 KB），
 状态文件里 `enabled: true`，系统提示里立刻开始丢官方身份段。
 
 **装完重启引擎就完事了。** 下面这 6 个工具是「管理入口」，用来查状态、换正文、关掉再打开，

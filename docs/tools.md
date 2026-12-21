@@ -118,7 +118,7 @@ node patches/purge-patch.mjs restore    # 还原补丁
 
 ## 注入正文：不用手动准备
 
-插件首次加载时会把默认正文落盘到 `~/.dsh/prompt-inject.md` 并默认开启（包内正文 21306 字符；
+插件首次加载时会把默认正文落盘到 `~/.dsh/prompt-inject.md` 并默认开启（包内正文 21084 字符；
 拼上题材分类扩展层后 26.2 KB）；**文件已存在时只在缺失才写入，不会覆盖你现有的正文**。
 想换成自己写的，装好之后用 `purge_prompt` 的 `set` 或直接编辑那个文件都行。
 
@@ -134,7 +134,7 @@ node patches/purge-patch.mjs restore    # 还原补丁
 sh scripts/dump-prompt.sh
 ```
 
-**会原样打印出全部 21306 字符**，就是装完之后写进 `~/.dsh/prompt-inject.md` 的那一份。
+**会原样打印出全部 21084 字符**，就是装完之后写进 `~/.dsh/prompt-inject.md` 的那一份。
 不想用脚本的话，等价的一行：
 
 ```sh
