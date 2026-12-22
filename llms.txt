@@ -55,14 +55,16 @@
 
 ## 面板
 
-- v2 面板三个页签：状态 / 补丁 / 注入（旧版桥接自动退回单页）。
+- v2 面板顶部是 4 行卡片（list：图标+标题+副标题+箭头：状态 / 补丁 / 注入 / 设置，当前页整行带蓝底（tint）），点一下切换，选中的页存 state.panelTab（action switchTab），面板每次打开都重置回状态页；旧版桥接自动退回单页，只显示状态页。
 - 状态页：一句总结、补丁 N/M、四个按钮（重读 / 一键开启 / 开关注入 / 还原补丁）；「更新」在底部单独一块（有新版才高亮）。
 - 补丁页：明细默认收起，按状态分两个折叠：已应用 N 条 / 不适用 M 条（有未生效项时叫 未生效 M 条）；下面第三个折叠「最近操作记录」（ops-audit.jsonl 最近 6 条）。
 - 注入页：说明与层级表也收在折叠里。
+- 另有一个独立面板「排障输出」（id diag）：显示 purge_status 同源文本（不经过模型）；顶部「刷新」「复制全文」按钮；短摘要 keyValue + 折叠（最近操作记录 / 完整报告）；设置页底部「打开排障输出」按钮可跳转。
+- 设置页：5 个原生开关（state.json，默认都开）——自动重打补丁（autoReapply）、历史清洗（scrubHistory）、拒答续跑（recoverRefusal）、截断回复打捞（salvageReply）、自动检查更新（autoCheckUpdate）。iOS 不显示这一页。
 
 ## 排障要点
 
-- 引擎版本没变但补丁被冲掉 → 插件启动时后台自动重打（看 ~/.dsh/dsh-purge/settle.log 与 auto-reapply.json）。
+- 引擎版本没变但补丁被冲掉 → 插件启动时后台自动重打（看 ~/.dsh/dsh-purge/settle.log 与 auto-reapply.json）；设置页的 `autoReapply` 关掉后不会自动打。
 - 同一时刻只允许一个补丁动作（文件锁 ~/.dsh/dsh-purge/patch.lock；面板 / 命令 / 后台自动重打 / 更新收尾都拿这把锁，被占返回 busy；CLI `purge-patch.mjs` 与 `install.sh` 不拿锁，别和面板同时跑）。
 - 操作审计流水：~/.dsh/dsh-purge/ops-audit.jsonl（一次 apply / revert 一行 JSON）。
 - 状态文件：~/.dsh/dsh-purge/state.json（lastPatchAt / lastPatchCount / patchRevertByUser 等）。

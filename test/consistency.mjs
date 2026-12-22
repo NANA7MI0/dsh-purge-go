@@ -40,7 +40,7 @@ console.log('\n【1】版本号')
   console.log('    （文档里其它版本号属引擎/App/npm 旧包，不机械核）')
 }
 
-console.log('\n【2】面板描述（三块 + 四个按钮）')
+console.log('\n【2】面板描述（状态页摘要/补丁格/按钮/底部按钮 + v2 四个列表页签）')
 {
   const expectButtons = ['重读', '一键开启', '开关注入']
   const home = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'cons-'))
@@ -55,13 +55,18 @@ console.log('\n【2】面板描述（三块 + 四个按钮）')
   }
   if (data.buttonItems.length > 4) fail('按钮超过 4 个（App 会丢掉多出来的）')
   else pass('按钮 ' + data.buttonItems.length + ' 个，含 ' + expectButtons.join('/'))
-  // v2 用的是 items（页签），v1 是 children；两种都按「顶层最多 4 个」验。
-  // 「最多 4 个」是 v2 页签数的约束；v1 的 stack 没有这个上限（降级时是 5 块）。
-  // v1 只查每个 actions 块自己的 4 个上限，那已由下面那条覆盖。
+  // v2：根 stack 的 children 前 4 个是页签节点（每个 stack 里包一个 list 单行：图标+标题+副标题+切页动作），
+  // 后面才是当前页的块；v2 必须正好 4 个页签，缺一个/多一个都判失败。
+  // v1（降级单页）没有页签，只查每个 actions 块自己的 4 个上限（已由下面那条覆盖）。
+  const isTabNode = (n) => !!n && n.type === 'stack' && Array.isArray(n.children) && n.children[0]?.type === 'list' && n.children[0].items?.[0]?.action?.id === 'switchTab'
+  const tabCount = (() => { const kids = view.type === 'stack' && Array.isArray(view.children) ? view.children : []; let k = 0; while (isTabNode(kids[k])) k++; return k })()
   if (view.type === 'tabs') {
     const n = (view.items || []).length
     if (n > 4) fail('页签 ' + n + ' 个 > 4')
     else pass('面板 ' + n + ' 个页签')
+  } else if (view.v === 2) {
+    if (tabCount !== 4) fail('v2 面板应有 4 个列表页签，实际 ' + tabCount)
+    else pass('面板 4 个列表页签')
   } else {
     pass('面板 v1 单页（' + (view.children || []).length + ' 块，无页签上限）')
   }

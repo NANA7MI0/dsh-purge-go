@@ -74,13 +74,13 @@ git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-pu
 **放家目录下的任何位置都行**：`~/dsh-purge-go`、`~/tools/dsh-purge-go`、`~/src/dsh-purge-go`。推荐放在重启后还在的地方，因为它是你以后 `git pull` 更新的源头——仓库没了，插件还能跑，但只能停在当前版本。
 
 > **原生界面目录是一份副本，不是快捷方式。** 装的时候把仓库里那 10 项复制进去（共约 1.1 MB），之后仓库被删、被移走、被 git 操作搞乱，这个目录都完整，App 照常启动。
-> **代价**：git pull 之后要再同步一次——点面板上的「更新」会自动做（拉代码 → 还原补丁 → 重打补丁 → 同步副本，一次做完）。
+> **代价**：git pull 之后要再同步一次——点面板上的「更新」会自动做（拉代码 → 还原补丁 → 重打补丁 → 同步副本，一次做完；设置页关掉「自动重打补丁」时跳过还原与重打）。
 >
 > **已经中招的机器**（App 反复报 start failed: .../dsh-go/plugins/dsh-go-purge/LICENSE）：在终端里跑 sh install.sh --repair-native，只重建那个目录，别的一概不动。
 
 ## 安卓也可以用 npm 装
 
-> npm 上当前是 0.9.1；**0.9.2 起**面板「更新」对 npm 安装的也能用——后台跑 `dsh plugin add dsh-go-purge@<新版>`，再走一遍收尾（还原/重打补丁/同步原生），装完手动重启 App。已装 0.9.1 的，等 0.9.2 发布后先手动装一次 0.9.2，之后就能用面板更新。
+> npm 上当前是 0.9.1；**0.9.2 起**面板「更新」对 npm 安装的也能用——后台跑 `dsh plugin add dsh-go-purge@<新版>`，再走一遍收尾（还原/重打补丁/同步原生；关掉自动重打时不还原、不重打），装完手动重启 App。已装 0.9.1 的，等 0.9.2 发布后先手动装一次 0.9.2，之后就能用面板更新。
 > 想连补丁层和原生界面目录一次装齐，首次仍推荐上面的 `install.sh` / `git pull`。iOS 直接从 npm 装（见 [ios.md](ios.md)）。
 > 想知道拿到的是不是最新，跑 `npm view dsh-go-purge version` 对一下 [Releases](https://github.com/NANA7MI0/dsh-purge-go/releases) 上的版本号。
 
@@ -89,8 +89,8 @@ git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-pu
 | 通道 | 做什么 | 收尾 |
 |---|---|---|
 | `sh install.sh` | 打补丁 → 建原生界面目录 → `dsh plugin add` | 脚本自己：`node patches/purge-patch.mjs apply --backup ...`（**不走 settle.mjs**）；装完提示划掉 App 重启 |
-| 面板「更新」 | git 克隆：`git pull` 或下载归档覆盖；npm 安装：`dsh plugin add dsh-go-purge@<版本>` | `runSettleSteps`（还原 → 重打 → 同步原生 → 关注入）|
-| `dsh plugin add dsh-go-purge@<版本>`（npm）| 从 npm 装/升级 | 装完在面板点「一键开启」；引擎版本升到适配清单里的版本时会自动重打 |
+| 面板「更新」 | git 克隆：`git pull` 或下载归档覆盖；npm 安装：`dsh plugin add dsh-go-purge@<版本>` | `runSettleSteps`（还原 → 重打 → 同步原生 → 关注入；设置页关掉自动重打时跳过还原与重打）|
+| `dsh plugin add dsh-go-purge@<版本>`（npm）| 从 npm 装/升级 | 装完在面板点「一键开启」；引擎版本升到适配清单里的版本时会自动重打（关掉自动重打后不会） |
 
 **预演**：`sh install.sh --dry` 会逐行打 `would edit <文件> :: <补丁号,补丁号>`——就是真装会覆盖哪些文件、重打哪几条补丁；和上面几条路用的是同一份 `lib/` 文件树。
 

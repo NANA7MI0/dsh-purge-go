@@ -15,9 +15,10 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-import { probe } from '../patches/lib/core.mjs'
-import { collect, buildView, installDshGo } from '../lib/dshgo.js'
+import { probe, detectRoot } from '../patches/lib/core.mjs'
+import { collect, buildView, buildDiagView, installDshGo } from '../lib/dshgo.js'
 import { patchApply, patchRevert, findReusableBackup, missingBackupFiles } from '../lib/ops.js'
+import { readState, writeState } from '../lib/state.js'
 
 let pass = 0
 let fail = 0
@@ -137,7 +138,7 @@ console.log('\n场景 1：补丁全打上的样子')
       Number.isFinite(num) && Number.isFinite(den) && num === den && den > 20,
       s.patchText)
   }
-  check('总状态说「正常」', s.summary.includes('正常'), s.summary)
+  check('总状态说「提示词注入已开」，小字「破甲能力完全正常」', s.summary.includes('提示词注入已开') && String(s.summarySub || '').includes('破甲能力完全正常'), s.summary + ' / ' + s.summarySub)
   check('tone 是 good', s.tone === 'good', s.tone)
   check('四个按钮齐全',
     s.buttonItems.length === 4 && ['重读', '一键开启', '开关注入'].every((n) => s.buttonItems.some((b) => b.label === n)),
@@ -158,13 +159,22 @@ console.log('\n场景 1：补丁全打上的样子')
   const flat = JSON.stringify(view)
   check('面板结构里没有表格节点', !flat.includes('"table"'), flat.slice(0, 60))
   check('没有任何 data.tables 绑定', !flat.includes('data.tables'))
-  // v2 是三页签，块在 items[0].children 里；v1 才是 children。两种都按「状态页块数」验。
-  const page = view.type === 'tabs' ? (view.items?.[0]?.children || []) : (view.children || [])
+  // v2 页签是 4 个并列的 stack，每个 stack 的 children[0] 是 list（图标+标题+副标题+动作 switchTab）；
+  // 根 stack 的 children 前面是这 4 个页签节点、后面才是当前页的块；v1 直接是 children。
+  const isTabNode = (n) => !!n && n.type === 'stack' && Array.isArray(n.children) && n.children[0]?.type === 'list' && n.children[0].items?.[0]?.action?.id === 'switchTab'
+  const tabCount = (() => { if (view.type !== 'stack' || !Array.isArray(view.children)) return 0; let k = 0; while (isTabNode(view.children[k])) k++; return k })()
+  const isV2 = view.v === 2
+  const page = isV2 ? view.children.slice(tabCount) : (view.children || [])
   check('状态页块数正常（总结 / 可选更新行 / 补丁 / 主按钮 / 底部按钮）',
     page.length >= 3 && page.length <= 6, String(page.length))
-  if (view.type === 'tabs') {
-    const ptab = view.items?.[1]?.children || []
-    const itab = view.items?.[2]?.children || []
+  if (isV2) check('v2 面板顶部有 4 个列表页签卡片', tabCount === 4, 'tabCount=' + tabCount)
+  if (isV2 && tabCount === 4) {
+    check('页签是 4 行卡片（状态/补丁/注入/设置），当前页整行带底色',
+      JSON.stringify(view.children.slice(0, 4).map((c) => c.children[0].items[0].title)) === JSON.stringify(['状态', '补丁', '注入', '设置']) && view.children[0].style && view.children[0].style.background === 'blue' && !(view.children[1].style && view.children[1].style.background),
+      JSON.stringify(view.children.slice(0, 4).map((c) => c.style)))
+    const viewAt = (tab) => { writeState(home, { panelTab: tab }); const v = buildView(home); return v.children.slice(tabCount) }
+    const ptab = viewAt('patch')
+    const itab = viewAt('inject')
     const pc = ptab.find((x) => x && x.type === 'collapsible')
     const ic = itab.find((x) => x && x.type === 'collapsible')
     check('补丁页明细收在默认收起的折叠块里', !!pc && pc.expanded === false && Array.isArray(pc.children) && pc.children.length > 0)
@@ -538,7 +548,7 @@ console.log('\n场景 14：一键开启无论哪条路径都要给一句话，�
   let acts = null
   const go = {
     strip: (i, f) => { f('s', () => {}); return () => {} },
-    panel: (i, spec) => { spec.view(); spec.data('p', () => {}); acts = spec.actions; return () => {} },
+    panel: (i, spec) => { spec.view(); spec.data('p', () => {}); if (i === 'status') acts = spec.actions; return () => {} },
   }
   installDshGo(
     { get: (n) => (n === 'dshGo' ? go : null), effect: (f) => f(), on: () => {}, emit: () => {} },
@@ -566,7 +576,7 @@ console.log('\n场景 14：一键开启无论哪条路径都要给一句话，�
   const H2 = tmp('tth2-')
   fs.mkdirSync(H2 + '/dsh-purge', { recursive: true })
   let acts2 = null
-  const go2 = { strip: (i, f) => { f('s', () => {}); return () => {} }, panel: (i, s) => { s.view(); s.data('p', () => {}); acts2 = s.actions; return () => {} } }
+  const go2 = { strip: (i, f) => { f('s', () => {}); return () => {} }, panel: (i, s) => { s.view(); s.data('p', () => {}); if (i === 'status') acts2 = s.actions; return () => {} } }
   installDshGo(
     { get: (n) => (n === 'dshGo' ? go2 : null), effect: (f) => f(), on: () => {}, emit: () => {} },
     { home: H2, config: { aiRoot: badRoot }, warn: () => {} },
@@ -649,6 +659,51 @@ console.log('\n场景 20：双备份——主备份没了或坏了，用仓库�
   fs.rmSync(path.join(pa3.backupDir, 'files', mf3.files[0].rel), { force: true })
   const pa4 = patchApply(home, { root, repoRoot: repo })
   check('主备份缺文件：patchApply 退到副备份（不报错）', pa4.ok === true, String((pa4.errors[0] && pa4.errors[0].error) || ''))
+}
+
+console.log('\n场景 21：面板动作、默认状态页、排障面板与 state 白名单')
+{
+  const H = tmp('scn-ui-')
+  const R = tmp('scn-ui-root-')
+  fs.cpSync(ENGINE_SRC, R, { recursive: true })
+  fs.mkdirSync(path.join(H, 'dsh-purge'), { recursive: true })
+  fs.writeFileSync(path.join(H, 'dsh-purge', 'state.json'), JSON.stringify({ enabled: true }))
+  const acts = {}
+  const views = {}
+  const mkGo = (suffix) => ({
+    strip: (i, f) => { f('s', () => {}); return () => {} },
+    panel: (i, spec) => { acts[i + suffix] = spec.actions; views[i + suffix] = spec.view; spec.data('p', () => {}); return () => {} },
+    refresh: () => {},
+  })
+  const ctxOf = (go) => ({ get: (n) => (n === 'dshGo' ? go : null), effect: (f) => f(), on: () => {}, emit: () => {} })
+  installDshGo(ctxOf(mkGo('')), { home: H, config: { aiRoot: R }, warn: () => {} })
+  const st = acts.status
+  const sw = st.switchTab(null, { value: { tab: 'patch' } })
+  check('switchTab 写 state.panelTab 并返回 refresh+patch', sw && sw.refresh === true && sw.patch && sw.patch.panelTab === 'patch' && readState(H).panelTab === 'patch', JSON.stringify(sw))
+  const hl = (v) => v.children.slice(0, 4).map((c) => c.style && c.style.background === 'blue')
+  const vAfter = views.status()
+  check('切页后取视图保持补丁页（第 2 张高亮）', hl(vAfter)[1] === true && hl(vAfter)[0] === false && readState(H).panelTab === 'patch', JSON.stringify(hl(vAfter)))
+  // 再装一次（新闭包 = 没有切页登记，等同打开面板）→ 取视图应回到状态页
+  installDshGo(ctxOf(mkGo('2')), { home: H, config: { aiRoot: R }, warn: () => {} })
+  const vOpen = views.status2()
+  check('打开面板取视图默认回到状态页（第 1 张高亮，state 写回 status）', hl(vOpen)[0] === true && readState(H).panelTab === 'status', JSON.stringify(hl(vOpen)) + ' ' + readState(H).panelTab)
+  const sb = acts.status2.setAutoReapply(null, { value: false })
+  check('setAutoReapply 写 state.autoReapply=false 且 patch 带 autoReapplyOn=false', readState(H).autoReapply === false && sb && sb.patch && sb.patch.autoReapplyOn === false, JSON.stringify(sb))
+  const data = collect(H, { aiRoot: R })
+  check('collect 返回不带 diag 大字段', !('diagText' in data) && !('diagFull' in data) && !('diagTextLines' in data) && !('diagRows' in data), Object.keys(data).filter((k) => k.startsWith('diag')).join(','))
+  check('collect 带 summarySub / diagShort / diagMeta', typeof data.summarySub === 'string' && Array.isArray(data.diagShort) && data.diagShort.length > 0 && typeof data.diagMeta === 'string' && data.diagMeta.length > 0, typeof data.summarySub + ' ' + (data.diagShort && data.diagShort.length))
+  const dv = buildDiagView(H)
+  const kinds = dv.children.map((c) => c.type)
+  check('排障面板 v2：小字+按钮+keyValue+两个折叠', dv.v === 2 && kinds[0] === 'text' && kinds[1] === 'actions' && kinds[2] === 'keyValue' && dv.children.filter((c) => c.type === 'collapsible').length === 2, JSON.stringify(kinds))
+  const fold = dv.children.find((c) => c.type === 'collapsible' && c.label === '完整报告')
+  check('排障面板「完整报告」折叠里是 codeBlock 且不超过 8000 字', !!fold && fold.children[0] && fold.children[0].type === 'codeBlock' && String(fold.children[0].code || '').length <= 8000, fold ? String(fold.children[0] && fold.children[0].code || '').length : 'none')
+  writeState(H, { scrubHistory: false, recoverRefusal: false, salvageReply: false, autoCheckUpdate: false, panelTab: 'inject' })
+  const rs = readState(H)
+  check('state 白名单新字段读写往返', rs.scrubHistory === false && rs.recoverRefusal === false && rs.salvageReply === false && rs.autoCheckUpdate === false && rs.panelTab === 'inject', JSON.stringify(rs).slice(0, 120))
+  check('detectRoot 显式参数优先', detectRoot(R) === R)
+  process.env.DSH_AI_ROOT = R
+  check('detectRoot 读 DSH_AI_ROOT', detectRoot() === R)
+  delete process.env.DSH_AI_ROOT
 }
 
 // 收尾：把本次造的所有临时目录删掉。每条 mkdtemp 都记在 created 里，

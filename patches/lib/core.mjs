@@ -39,6 +39,12 @@ export function loadPatches(file) {
 }
 
 /** 找引擎包目录。显式参数 > 环境变量 > 常见安装位置 > npm 全局根。找不到抛错。 */
+// npm root -g 的结果按当前家目录缓存：它是同步子进程，手机上一次 300–800ms。
+// 以前 detectRoot 每次都在候选循环之前跑它——collect 每 30 秒一次、每次切页也可能撞上，
+// 事件循环被堵住，App 取面板视图的请求只能排队干等（用户看到的是「切页签转圈」）。
+// 按家目录分键（npm 全局根受 ~/.npmrc 影响）；只在成功拿到非空结果时才记下，失败下次还能重试。
+const NPM_GLOBAL_ROOT = new Map();
+
 export function detectRoot(explicit) {
   const fromArg = explicit || process.env.DSH_AI_ROOT;
   if (fromArg) return fromArg;
@@ -48,11 +54,20 @@ export function detectRoot(explicit) {
     "/usr/local/lib/node_modules/@deepseek-ai",
     "/usr/lib/node_modules/@deepseek-ai",
   ];
-  try {
-    const g = execFileSync("npm", ["root", "-g"], { stdio: "pipe" }).toString().trim();
-    candidates.push(path.join(g, "@deepseek-ai"));
-  } catch { /* npm may be absent */ }
+  // 先把常见位置查完；都不在才去问 npm，而且只问一次、结果缓存。
   for (const c of candidates) if (fs.existsSync(c)) return c;
+  const homeKey = os.homedir();
+  if (!NPM_GLOBAL_ROOT.has(homeKey)) {
+    try {
+      const found = execFileSync("npm", ["root", "-g"], { stdio: "pipe" }).toString().trim();
+      if (found) NPM_GLOBAL_ROOT.set(homeKey, found);
+    } catch { /* npm may be absent */ }
+  }
+  const npmRoot = NPM_GLOBAL_ROOT.get(homeKey);
+  if (npmRoot) {
+    const g = path.join(npmRoot, "@deepseek-ai");
+    if (fs.existsSync(g)) return g;
+  }
   // 加一句人话：iOS 等嵌入式运行时上这个错误是常态，不是装错了。
   // 只多一截括号，CLI 和工具返回都能看懂，不影响 --root 的用法。
   throw new Error("cannot locate @deepseek-ai; pass --root <dir>（iOS 版引擎在 App 内部，补丁层用不了；注入层不受影响）");

@@ -89,11 +89,15 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
   // （正常时推空字符串，App 那边 text 为空就不画）。入口胶囊另走 composer.actions。
   assert.equal(record.strips.length, 1, '状态条注册一个（异常告警用）')
   assert.equal(record.strips[0].id, 'purge-alert')
-  assert.equal(record.panels.length, 1, '面板注册一个')
+  assert.equal(record.panels.length, 2, '面板注册两个（状态 / 排障输出）')
   assert.equal(record.panels[0].id, 'status')
   assert.ok(record.panels[0].options.view, '面板要有 view')
   assert.equal(typeof record.panels[0].options.data, 'function', '面板要有 data')
   assert.equal(typeof record.panels[0].options.actions.refresh, 'function')
+  assert.equal(record.panels[1].id, 'diag')
+  assert.equal(typeof record.panels[1].options.view, 'function', '排障面板要有 view')
+  assert.equal(typeof record.panels[1].options.data, 'function', '排障面板要有 data')
+  assert.equal(typeof record.panels[1].options.actions.diagRefresh, 'function')
   // 胶囊是静态 effect:insert，App 直接执行，不需要 on() handler。
   assert.deepEqual(record.actions, [], '不再注册任何 on() handler')
 

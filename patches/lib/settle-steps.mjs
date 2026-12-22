@@ -67,6 +67,18 @@ export async function runSettleSteps(ctx) {
     }
   }
 
+  // 3/4. 还原旧补丁 + 按新版本规则重打——但设置页关掉「自动重打补丁」（state.autoReapply === false）时
+  // 这两步都不做：只更新插件/引擎，不碰补丁层。否则引擎版本没变（只更新插件）时，
+  // 第 3 步会把已打上的补丁还原掉、第 4 步又跳过不重打，用户只点一次「更新」补丁就全没了。
+  // 读不到 state 按默认开（旧行为）。
+  let autoReapplyOn = true
+  try {
+    const st = JSON.parse(fs.readFileSync(path.join(home, 'dsh-purge', 'state.json'), 'utf8'))
+    if (st && st.autoReapply === false) autoReapplyOn = false
+  } catch { /* 读不到按默认开 */ }
+  if (!autoReapplyOn) {
+    log('patch', 'auto-reapply-off')
+  } else {
   // 3. 还原补丁。失败要留下原因——以前在引擎里被 catch 吞掉，用户只看到「N 条待处理」。
   try {
     const rv = patchRevert(home, { root, by: 'settle' })
@@ -112,6 +124,7 @@ export async function runSettleSteps(ctx) {
   } catch (error) {
     problems.push('重打补丁失败')
     log('apply', 'failed', { error: String(error && error.message) })
+  }
   }
 
   // 5. 同步原生目录——不同步的话插件跑的还是旧代码，面板也是旧样子
