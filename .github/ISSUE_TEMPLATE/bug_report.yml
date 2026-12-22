@@ -8,6 +8,8 @@ body:
       value: |
         先说清楚：**大部分问题按 [出问题时自查](https://github.com/NANA7MI0/dsh-purge-go/blob/main/docs/troubleshooting.md) 走一遍就能解决**，建议先看。
 
+        要贴排障信息：打开破甲面板 →「设置」页最下面点「打开排障输出」（也可以从对话详情页 /「全部功能」里找「排障输出」面板）→ 点顶部的「复制全文」→ 粘贴到下面的「排障输出」栏就行，不用自己跑命令。
+
   - type: textarea
     id: what
     attributes:
@@ -33,7 +35,7 @@ body:
     id: version
     attributes:
       label: 插件版本号
-      description: 面板最下面能看到，形如 0.7.0
+      description: 状态页主标题「提示词注入已开（版本）」括号里的值（排障输出里「版本」行也有），形如 0.9.8
       placeholder: "0.7.0"
     validations:
       required: true
@@ -42,19 +44,22 @@ body:
     id: engine
     attributes:
       label: 引擎版本
-      description: 面板里「引擎」那一行能看到，形如 0.2.2-rc.1
+      description: 排障输出面板的「引擎」行，形如 0.3.0-rc.2
       placeholder: "0.2.2-rc.1"
     validations:
       required: true
 
   - type: textarea
-    id: probe
+    id: diag
     attributes:
-      label: probe 输出
-      description: 跑这条命令的完整输出（不会跑可以不填）
-      render: shell
+      label: 排障输出（复制全文贴进来）
+      description: |
+        打开破甲面板 →「设置」页最下面点「打开排障输出」（或对话详情页 /「全部功能」里的「排障输出」面板）→ 点顶部的「复制全文」→ 整段粘贴到这里。
+        里面已经有版本、引擎、注入层、补丁层和最近操作记录，不用自己再跑命令；面板打不开就写「打不开」。
+      placeholder: 点「复制全文」后直接粘贴到这一栏
+      render: text
     validations:
-      required: false
+      required: true
 
   - type: textarea
     id: extra

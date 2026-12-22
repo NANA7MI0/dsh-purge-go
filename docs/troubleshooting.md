@@ -131,8 +131,8 @@ node patches/purge-patch.mjs apply --dry
 
 写清楚这几样，能省不少来回：
 
-- 你那个版本的版本号（面板最下面能看到；要看精确值就 `cd "$(readlink -f ~/.dsh/profiles/web/node_modules/dsh-go-purge)" && node -p "require('./package.json').version"`）
-- 引擎版本（`node -p "require('/opt/dsh/node_modules/@deepseek-ai/dsh-base/package.json').version"`）
-- `probe` 的输出（`node patches/purge-patch.mjs probe`）
+- **排障输出**：打开破甲面板 →「设置」页最下面点「打开排障输出」（或对话详情页 /「全部功能」里的「排障输出」面板）→ 点顶部「复制全文」→ 把整段贴进 issue。版本、引擎、注入层、补丁层、最近操作记录都在里面，不用自己跑命令。
 - 具体现象：点了什么、看到什么、期望是什么
 - 有截图更好
+
+面板打不开时，再手动补这几项：版本号（`cd "$(readlink -f ~/.dsh/profiles/web/node_modules/dsh-go-purge)" && node -p "require('./package.json').version"`）、引擎版本（`node -p "require('/opt/dsh/node_modules/@deepseek-ai/dsh-base/package.json').version"`）、`probe` 输出（`node patches/purge-patch.mjs probe`）。
