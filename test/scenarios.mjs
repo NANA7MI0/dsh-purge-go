@@ -697,9 +697,9 @@ console.log('\n场景 21：面板动作、默认状态页、排障面板与 stat
   check('排障面板 v2：小字+按钮+keyValue+两个折叠', dv.v === 2 && kinds[0] === 'text' && kinds[1] === 'actions' && kinds[2] === 'keyValue' && dv.children.filter((c) => c.type === 'collapsible').length === 2, JSON.stringify(kinds))
   const fold = dv.children.find((c) => c.type === 'collapsible' && c.label === '完整报告')
   check('排障面板「完整报告」折叠里是 codeBlock 且不超过 8000 字', !!fold && fold.children[0] && fold.children[0].type === 'codeBlock' && String(fold.children[0].code || '').length <= 8000, fold ? String(fold.children[0] && fold.children[0].code || '').length : 'none')
-  writeState(H, { scrubHistory: false, recoverRefusal: false, salvageReply: false, autoCheckUpdate: false, panelTab: 'inject' })
+  writeState(H, { scrubHistory: false, recoverRefusal: false, salvageReply: false, autoCheckUpdate: false, nativeRepair: true, panelTab: 'inject' })
   const rs = readState(H)
-  check('state 白名单新字段读写往返', rs.scrubHistory === false && rs.recoverRefusal === false && rs.salvageReply === false && rs.autoCheckUpdate === false && rs.panelTab === 'inject', JSON.stringify(rs).slice(0, 120))
+  check('state 白名单新字段读写往返', rs.scrubHistory === false && rs.recoverRefusal === false && rs.salvageReply === false && rs.autoCheckUpdate === false && rs.nativeRepair === true && rs.panelTab === 'inject', JSON.stringify(rs).slice(0, 120))
   check('detectRoot 显式参数优先', detectRoot(R) === R)
   process.env.DSH_AI_ROOT = R
   check('detectRoot 读 DSH_AI_ROOT', detectRoot() === R)

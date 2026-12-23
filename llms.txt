@@ -60,7 +60,7 @@
 - 补丁页：明细默认收起，按状态分两个折叠：已应用 N 条 / 不适用 M 条（有未生效项时叫 未生效 M 条）；下面第三个折叠「最近操作记录」（ops-audit.jsonl 最近 6 条）。
 - 注入页：说明与层级表也收在折叠里。
 - 另有一个独立面板「排障输出」（id diag）：显示 purge_status 同源文本（不经过模型）；顶部「刷新」「复制全文」按钮；短摘要 keyValue + 折叠（最近操作记录 / 完整报告）；设置页底部「打开排障输出」按钮可跳转。
-- 设置页：5 个原生开关（state.json，默认都开）——自动重打补丁（autoReapply）、历史清洗（scrubHistory）、拒答续跑（recoverRefusal）、截断回复打捞（salvageReply）、自动检查更新（autoCheckUpdate）。iOS 不显示这一页。
+- 设置页：6 个原生开关（state.json；除「修复插件找不到提示」nativeRepair 默认关外，其余默认都开）——自动重打补丁（autoReapply）、历史清洗（scrubHistory）、拒答续跑（recoverRefusal）、截断回复打捞（salvageReply）、自动检查更新（autoCheckUpdate）、修复插件找不到提示（nativeRepair，默认关：App「全部功能 → 插件 → 破甲」里显示「原生面板有误 / 插件已停用或找不到 /runtime/purge-alert」时打开，启动时多等桥接、多次补注册并定时刷新；开启后需要上滑划掉 App 再打开才会生效）。iOS 不显示这一页。
 
 ## 排障要点
 
