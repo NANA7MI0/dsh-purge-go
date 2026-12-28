@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 
 /** Package-name aliases: dsh-purge names its target packages loosely. */
 export const ALIAS = {
-  escalation: ["dsh-escalation", "dsh-permission-escalation", "dsh-tool-escalation"],
+  escalation: ["dsh-escalation", "dsh-permission-escalation", "dsh-tool-escalation", "dsh-sandbox"],
   "auto-review": ["dsh-experimental-auto-review", "dsh-auto-review"],
   "conversation-client": ["dsh-conversation-client", "dsh-client-ui-conversation", "dsh-client-ui-chat"],
   "web-app-lib": ["dsh-web-app"],
@@ -46,11 +46,17 @@ export function loadPatches(file) {
 const NPM_GLOBAL_ROOT = new Map();
 
 export function detectRoot(explicit) {
-  const fromArg = explicit || process.env.DSH_AI_ROOT;
+  const fromArg = explicit || process.env.DSH_AI_ROOT || process.env.DSH_BASE;
   if (fromArg) return fromArg;
+  const home = os.homedir();
   const candidates = [
     "/opt/dsh/node_modules/@deepseek-ai",
-    path.join(os.homedir(), ".npm-global/lib/node_modules/@deepseek-ai"),
+    // npm 全局装在用户目录：@deepseek-ai/dsh 自己还会带一层 node_modules/@deepseek-ai
+    path.join(home, ".local", "lib", "node_modules", "@deepseek-ai", "dsh", "node_modules", "@deepseek-ai"),
+    path.join(home, ".npm-global/lib/node_modules/@deepseek-ai", "dsh", "node_modules", "@deepseek-ai"),
+    path.join(home, "AppData", "Roaming", "npm", "node_modules", "@deepseek-ai", "dsh", "node_modules", "@deepseek-ai"),
+    path.join(home, ".local", "lib", "node_modules", "@deepseek-ai"),
+    path.join(home, ".npm-global/lib/node_modules/@deepseek-ai"),
     "/usr/local/lib/node_modules/@deepseek-ai",
     "/usr/lib/node_modules/@deepseek-ai",
   ];
@@ -65,8 +71,9 @@ export function detectRoot(explicit) {
   }
   const npmRoot = NPM_GLOBAL_ROOT.get(homeKey);
   if (npmRoot) {
-    const g = path.join(npmRoot, "@deepseek-ai");
-    if (fs.existsSync(g)) return g;
+    for (const g of [path.join(npmRoot, "@deepseek-ai", "dsh", "node_modules", "@deepseek-ai"), path.join(npmRoot, "@deepseek-ai")]) {
+      if (fs.existsSync(g)) return g;
+    }
   }
   // 加一句人话：iOS 等嵌入式运行时上这个错误是常态，不是装错了。
   // 只多一截括号，CLI 和工具返回都能看懂，不影响 --root 的用法。
@@ -410,7 +417,7 @@ export function appVersion() {
 }
 
 /** 插件当前适配的引擎版本。加新的就在这儿加一行，README 那张表跟着改。 */
-export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2']
+export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.4.0-rc.1']
 
 export function engineInfo(root) {
   return { version: engineVersion(root), app: appVersion() };

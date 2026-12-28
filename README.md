@@ -160,7 +160,7 @@ cd ~/dsh-purge-go && sh install.sh
 
 装之前想看一眼的话，就这三点（不看也能直接跑）：
 
-1. 引擎版本支持 0.2.1-rc.2 到 0.3.0-rc.2。要求写在 `package.json` 的 `engines.dsh` 里：`>=0.2.1-rc.2 <0.4.0-0`。查当前版本：`node -p "require('/opt/dsh/node_modules/@deepseek-ai/dsh-base/package.json').version"`。
+1. 引擎版本支持 0.2.1-rc.2 到 0.4.0-rc.1。要求写在 `package.json` 的 `engines.dsh` 里：`>=0.2.1-rc.2 <0.5.0-0`。查当前版本：`node -p "require('/opt/dsh/node_modules/@deepseek-ai/dsh-base/package.json').version"`。
 2. 手机上没有任何沙箱后端——bubblewrap、Landlock 在 Android proot 里都不存在，所以安装不会被沙箱拦。审批这一层还在：审批开着时会弹窗问你，点一次「允许」或「本会话都允许」就行（两层的区别见[补丁层改了哪两处](#补丁层改了哪两处)）。安装只做文件操作：把补丁写进 42 个引擎包（绝大多数是替换字符串常量；少数几条会改函数体、插入 bypass 标记或让某个校验直接放行，逐条见 [补丁层](docs/patches.md)）、复制一份原生界面目录（1.1 MB）、在 profile 里注册插件。
 3. 每一步都有备份，一条命令能撤，见 [6. 卸载与还原](#6-卸载与还原)。
 
@@ -196,6 +196,16 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
 效果接近于补上那一层。
 
 安装步骤、与安卓的差别、面板按钮说明：[iOS 说明](docs/ios.md)。
+
+### PC 版 DSH Go
+
+PC 版 DSH Go 通过本机 `dsh web`（`web` profile）运行引擎，注入层和补丁层与手机版共用同一份代码。已适配 `0.4.0-rc.1`（macOS 实测）；引擎目录会自动探测 `~/.local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai` 以及 npm 全局 / Windows `%APPDATA%\npm` 下的同类布局。
+
+```sh
+git clone https://github.com/NANA7MI0/dsh-purge-go ~/dsh-purge-go && cd ~/dsh-purge-go && sh install.sh
+```
+
+需要 `node`、`dsh`、`pnpm` 都在 `PATH` 里。装完完全退出 DSH Go 再重新打开（或重启本地 `dsh web` 引擎）。PC 宿主没有 `dshGo` 原生桥接，不会显示手机端输入框上的胶囊和原生面板；用对话里的 `purge_status` 工具查看补丁与注入状态。
 
 ### 装完重启引擎
 
@@ -544,6 +554,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 
 | 引擎版本 | 状态 | 实测 | 命中 | skip（`skipOn`，不进 probe） |
 |---|---|---|---|---|
+| **`0.4.0-rc.1`** | **✅ 已适配** | 2026-12-28 | 补丁表 57 条生效（面板口径一致），26 条 `no_pkg` | #87、#88 |
 | **`0.3.0-rc.2`** | **✅ 已适配** | 2026-12-17 | 补丁 58 条打上（面板口径 56/56），另有 27 条 `no_pkg` | #55（#95 接管）、#88 |
 | **`0.3.0-rc.1`** | **✅ 已适配** | 2026-12-14 | 同 rc.2：58 条打上（面板 56/56），27 条 `no_pkg` | #88 |
 | **`0.2.2-rc.1`** | **✅ 已适配** | 原实测基线 | 补丁层的旧写法仍然保留；0.3 专属的 3 条（#62/#91/#94，标了 `fallback:false`）不再算待处理 | 无 |
@@ -552,7 +563,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 
 表外的版本没实测过——`engines.dsh` 只是「允许装」的范围，不等于测过；实际以 `node patches/purge-patch.mjs probe` 的读数为准。
 
-`engines.dsh` 写的是 `>=0.2.1-rc.2 <0.4.0-0`（同时覆盖 0.2 与 0.3.0-rc.2）。表外的版本会被 `dsh plugin add` 直接拦下；真要试，按报错里那行 `allow-version ... --accept-risk` 敲，**三个参数一个都不能少**，但补丁层的查找串大概率对不上，**先 `probe`，别直接 `apply`**。适配新引擎版本、改 `SUPPORTED_ENGINES`、三种拦截情形怎么判，都在 [补丁层](docs/patches.md#引擎版本适配表)。
+`engines.dsh` 写的是 `>=0.2.1-rc.2 <0.5.0-0`（同时覆盖 0.2、0.3 与 0.4.0-rc.1）。表外的版本会被 `dsh plugin add` 直接拦下；真要试，按报错里那行 `allow-version ... --accept-risk` 敲，**三个参数一个都不能少**，但补丁层的查找串大概率对不上，**先 `probe`，别直接 `apply`**。适配新引擎版本、改 `SUPPORTED_ENGINES`、三种拦截情形怎么判，都在 [补丁层](docs/patches.md#引擎版本适配表)。
 
 ---
 
@@ -564,7 +575,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **101 个文件 / 约 1.7 MB**（打包 72 文件；lib 目录 9,554 行、lib+patches 11,758 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **101 个文件 / 约 1.7 MB**（打包 72 文件；lib 目录 9,554 行、lib+patches 11,765 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（87 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |

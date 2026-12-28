@@ -17,6 +17,8 @@ set -e
 # 备份会落在插件找不到的地方——「还原补丁」报没有备份，旧备份也不会被 prune。
 DSH_ROOT="${DSH_HOME:-$HOME/.dsh}"
 DSH_ROOT="${DSH_ROOT%/}"
+IS_ANDROID=0
+[ -f /etc/dsh-app/runtime.json ] && IS_ANDROID=1
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 PROFILE=web
@@ -614,20 +616,26 @@ else
   say "▸ 最后一步：重启引擎让补丁生效"
 fi
 say ""
-say "  从屏幕最底下往上划一下，调出「最近任务」；"
-say "  把这个 App 的卡片往上划掉，再点图标打开。"
-say ""
-say "  关键是「划掉」——只按返回键退到桌面不算，"
-if [ "$MODE" = "repair" ]; then
-  say "  那样 App 还在后台跑，重建的原生界面不会生效。"
-elif [ "$MODE" = "plugin" ] || [ "${APPLY_SKIPPED:-}" = "1" ]; then
-  say "  那样界面收起来了、引擎还在后台跑，插件不会重新装配。"
+if [ "$IS_ANDROID" = "1" ]; then
+  say "  从屏幕最底下往上划一下，调出「最近任务」；"
+  say "  把这个 App 的卡片往上划掉，再点图标打开。"
+  say ""
+  say "  关键是「划掉」——只按返回键退到桌面不算，"
+  if [ "$MODE" = "repair" ]; then
+    say "  那样 App 还在后台跑，重建的原生界面不会生效。"
+  elif [ "$MODE" = "plugin" ] || [ "${APPLY_SKIPPED:-}" = "1" ]; then
+    say "  那样界面收起来了、引擎还在后台跑，插件不会重新装配。"
+  else
+    say "  那样界面收起来了、引擎还在后台跑，补丁不生效。"
+  fi
+  say ""
+  say "  没有别的办法：am 这类 Android 命令在 proot 里跑不了，"
+  say "  划掉 App 是唯一可靠的重启方式。"
 else
-  say "  那样界面收起来了、引擎还在后台跑，补丁不生效。"
+  say "  完全退出 DSH Go 再重新打开（或重启本地 dsh web 引擎）。"
+  say ""
+  say "  只关闭窗口、引擎进程还在后台跑时，补丁和插件不会被重新加载。"
 fi
-say ""
-say "  没有别的办法：am 这类 Android 命令在 proot 里跑不了，"
-say "  划掉 App 是唯一可靠的重启方式。"
 say ""
 say "▸ 记住一件事"
 say "  以后每次更新 App 都会重装引擎包、把补丁冲掉。"
@@ -642,4 +650,3 @@ else
   say "  本次没打补丁，所以没有新备份（历史备份不受影响，还在原地）。"
 fi
 say ""
-

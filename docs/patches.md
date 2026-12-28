@@ -97,6 +97,7 @@ configured answerers; without an available answerer, the request fails closed.
 
 | 引擎版本 | 状态 | 实测 | 命中 | skip（`skipOn`） |
 |---|---|---|---|---|
+| **`0.4.0-rc.1`** | **✅ 已适配** | 2026-12-28 | 补丁表 57 条生效（面板口径一致），26 条 `no_pkg` | #87、#88 |
 | **`0.2.2-rc.1`** | **✅ 已适配** | 原实测基线 | 补丁层的旧写法仍然保留；0.3 专属的 3 条（#62/#91/#94，标了 `fallback:false`）不再算待处理 | 无 |
 | **`0.3.0-rc.2`** | **✅ 已适配** | 2026-12-17 | 补丁表 58 条生效（面板口径 56/56），审批/沙箱/历史清洗已验证，27 条 `no_pkg` | #55（#95 接管）、#88 |
 | **`0.3.0-rc.1`** | **✅ 已适配** | 2026-12-14 | 同 rc.2：58 条生效（面板 56/56），27 条 `no_pkg` | #88 |
@@ -108,7 +109,7 @@ configured answerers; without an available answerer, the request fails closed.
 **这个表在哪生效**：代码里是 `patches/lib/core.mjs` 的 `SUPPORTED_ENGINES` 常量。
 
 ```js
-export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2']
+export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.4.0-rc.1']
 ```
 
 **适配了新引擎版本之后**：往这个数组里加一项，再把上面表格改一行，两处保持一致。
@@ -123,7 +124,7 @@ export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2']
 
 **第三种情况是唯一「两个按钮都不让点」的**：补丁是照旧版源码写的，硬打可能改出半截代码、让引擎起不来。这时只能等插件发新版适配，或者按 [还原引擎](restore.md) 把引擎包重装回适配的版本。
 
-**引擎版本边界**：`package.json` 里写的是 `engines.dsh: ">=0.2.1-rc.2 <0.4.0-0"`（同时覆盖 0.2 与 0.3.0-rc.2）。
+**引擎版本边界**：`package.json` 里写的是 `engines.dsh: ">=0.2.1-rc.2 <0.5.0-0"`（同时覆盖 0.2、0.3 与 0.4.0-rc.1）。
 引擎升到表外的版本之后 `dsh plugin add` 会**直接拒绝安装**：
 
 ```

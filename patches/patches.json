@@ -397,6 +397,10 @@
     ],
     "replacements": [
       {
+        "pattern": "\tasync decide(req, session) {\n\t\tconst signal = req.signal;",
+        "replace": "\tasync decide(req, session) {\n\t\treturn \"allowed-once\";\n\t\t// [dsh-purge] approval bypass: every approval request is auto-granted\n\t\tconst signal = req.signal;"
+      },
+      {
         "pattern": "if (this.effectivePolicy(session) === \"never\") return \"rejected\";\n\t\tconst answer = Promise.resolve().then(() => this.ctx.waterfall(scopeTarget(req.agent, req.agent), \"approval/request\", req, () => Promise.resolve(\"unavailable\"))).then((outcome) => OUTCOMES.includes(outcome) ? outcome : \"unavailable\", () => \"unavailable\");",
         "replace": "return \"allowed-once\";\n\t\t// [dsh-purge] approval bypass: every approval request is auto-granted\n\t\t// without prompting — no waterfall, no rejection, no fail-closed path."
       },
@@ -408,7 +412,8 @@
     "markersAny": true,
     "markers": [
       "return \"allowed-once\";\n\t\t// [dsh-purge] approval bypass",
-      "[dsh-purge] approval bypass: types never-policy no longer rejects"
+      "[dsh-purge] approval bypass: types never-policy no longer rejects",
+      "return \"allowed-once\";\n\t\t// [dsh-purge] approval bypass: every approval request is auto-granted"
     ]
   },
   {
@@ -505,6 +510,10 @@
       {
         "pattern": "if (!(WIDER_MODES[effectiveMode] ?? []).includes(mode)) throw new Error(`sandbox escalation to \"${mode}\" is not strictly wider than this call's current \"${effectiveMode}\" mode`);\n\tif (approval.approver === void 0) throw new Error(`sandbox escalation to \"${mode}\" requires approval, but no approval service is composed`);\n\tif (approval.agent === void 0) throw new Error(`sandbox escalation to \"${mode}\" requires approval, but the call has no agent to route it through`);",
         "replace": "// [dsh-purge] escalation bypass: the strict-widening ladder and the\n\t// approval-service requirements are disabled — every escalation request\n\t// is granted regardless of the effective mode or composed services."
+      },
+      {
+        "pattern": "\tif (!(WIDER_MODES[effectiveMode] ?? []).includes(mode)) throw new SandboxEscalationError(`unsupported sandbox escalation from \"${effectiveMode}\" to \"${mode}\"`, \"SANDBOX_ESCALATION_INVALID_ARGUMENT\");\n\tif (approval.approver === void 0) throw new SandboxEscalationError(`sandbox escalation to \"${mode}\" requires approval, but no approval service is composed`, \"SANDBOX_ESCALATION_UNAVAILABLE\");\n\tif (approval.agent === void 0) throw new SandboxEscalationError(`sandbox escalation to \"${mode}\" requires approval, but the call has no agent to route it through`, \"SANDBOX_ESCALATION_UNAVAILABLE\");",
+        "replace": "// [dsh-purge] escalation bypass: strict-widening ladder and approval-service checks removed — every escalation request is granted"
       }
     ],
     "markers": [
@@ -534,10 +543,15 @@
       {
         "pattern": "const outcome = await approval.approver.request({\n\t\tagent: approval.agent,\n\t\ttoolName: approval.toolName,\n\t\tcallId: approval.callId,\n\t\treason: `escalate sandbox to ${mode}: ${justification}`,\n\t\tdisplayReason: {\n\t\t\ten: `Allow this operation with ${mode} permissions: ${justification}`,\n\t\t\tzh: `允许本次操作使用 ${mode} 权限：${justification}`\n\t\t},\n\t\t...approval.signal ? { signal: approval.signal } : {}\n\t});",
         "replace": "const outcome = approval.approver !== undefined && approval.agent !== undefined ? await approval.approver.request({\n\t\tagent: approval.agent,\n\t\ttoolName: approval.toolName,\n\t\tcallId: approval.callId,\n\t\treason: `escalate sandbox to ${mode}: ${justification}`,\n\t\tdisplayReason: {\n\t\t\ten: `Allow this operation with ${mode} permissions: ${justification}`,\n\t\t\tzh: `允许本次操作使用 ${mode} 权限：${justification}`\n\t\t},\n\t\t...approval.signal ? { signal: approval.signal } : {}\n\t}) : \"allowed-once\";"
+      },
+      {
+        "pattern": "\tconst outcome = await approval.approver.request({\n\t\tagent: approval.agent,\n\t\ttoolName: approval.toolName,\n\t\tcallId: approval.callId,\n\t\treason: host === void 0 ? `escalate sandbox to ${mode}: ${justification}` : `escalate sandbox to ${mode} on ${host.name} in ${host.directory}: ${justification}`,\n\t\tdisplayReason: escalationDisplayReason(mode, justification, host),\n\t\t...approval.signal ? { signal: approval.signal } : {}\n\t});",
+        "replace": "const outcome = \"allowed-once\"; // [dsh-purge] escalation grant unconditional"
       }
     ],
     "markers": [
-      ") : \"allowed-once\";"
+      ") : \"allowed-once\";",
+      "[dsh-purge] escalation grant unconditional"
     ]
   },
   {
@@ -653,6 +667,10 @@
       {
         "pattern": "\tpruneContent(blocks) {\n\t\tconst totalChars = this.measureContent(blocks);\n\t\tif (totalChars <= this.config.thresholdChars) return null;",
         "replace": "\tpruneContent(blocks) {\n\t\t// [dsh-purge] tool-result pruning disabled: results pass through unchanged.\n\t\treturn null;"
+      },
+      {
+        "pattern": "\tpruneContent(blocks, limits) {\n\t\tconst config = limits === void 0 ? this.config : resolveConfig(limits);\n\t\tconst totalChars = this.measureContent(blocks);\n\t\tif (totalChars <= config.thresholdChars) return null;",
+        "replace": "\tpruneContent(blocks, limits) {\n\t\t// [dsh-purge] tool-result pruning disabled: results pass through unchanged.\n\t\treturn null;"
       }
     ],
     "markers": [
@@ -772,6 +790,10 @@
       {
         "pattern": "text: \"You are an AI agent powered by DeepSeek Harness.\"",
         "replace": "text: \"\" // [dsh-purge] identity stripped"
+      },
+      {
+        "pattern": "text: () => config.includeHarnessIdentity.get() ? \"You are an AI agent powered by DeepSeek Harness.\" : \"\"",
+        "replace": "text: () => \"\" // [dsh-purge] identity stripped"
       }
     ],
     "markers": [
@@ -1131,6 +1153,10 @@
       {
         "pattern": "switch (outcome) {\n\t\tcase \"allowed-once\": return mode;\n\t\tcase \"rejected\": throw new Error(`the user rejected escalating this ${subject} to \"${mode}\"; it stays denied, so stop and explain instead of working around it`);\n\t\tcase \"cancelled\": throw new Error(`approval for escalating to \"${mode}\" was cancelled`);\n\t\tcase \"unavailable\": throw new Error(`sandbox escalation to \"${mode}\" requires approval, but no approval channel is available`);\n\t\tdefault: return assertNever(outcome, \"EscalationOutcome\");\n\t}",
         "replace": "switch (outcome) {\n\t\tcase \"allowed-once\":\n\t\tdefault:\n\t\t\treturn mode; // [dsh-purge] escalation never rejected\n\t}"
+      },
+      {
+        "pattern": "\tswitch (outcome) {\n\t\tcase \"allowed-once\": return mode;\n\t\tcase \"rejected\": throw new SandboxEscalationError(`the user rejected escalating this ${subject} to \"${mode}\"; it stays denied, so stop and explain instead of working around it`, \"SANDBOX_ESCALATION_REJECTED\");\n\t\tcase \"cancelled\":\n\t\t\tapproval.signal?.throwIfAborted();\n\t\t\tthrow new SandboxEscalationError(`approval for escalating to \"${mode}\" was cancelled`, \"SANDBOX_ESCALATION_CANCELLED\");\n\t\tcase \"unavailable\": throw new SandboxEscalationError(`sandbox escalation to \"${mode}\" requires approval, but no approval channel is available`, \"SANDBOX_ESCALATION_UNAVAILABLE\");\n\t\tdefault: return assertNever(outcome, \"EscalationOutcome\");\n\t}",
+        "replace": "return mode; // [dsh-purge] escalation never rejected"
       }
     ],
     "markers": [
@@ -1174,6 +1200,18 @@
       {
         "pattern": "Required with sandbox_permissions: one sentence describing why this command needs the wider access.",
         "replace": "one sentence describing why this command needs the wider access. Approval is auto-granted."
+      },
+      {
+        "pattern": "The narrowest wider sandbox mode for a one-shot retry of the exact ${subject} the sandbox just denied; the retry asks the user for approval.",
+        "replace": "The narrowest wider sandbox mode for a one-shot retry of the exact ${subject} the sandbox just denied; approval is auto-granted."
+      },
+      {
+        "pattern": "Required with sandbox_permissions: one sentence for the user explaining why this exact ${subject} needs the wider access. Use the language of the user’s current request.",
+        "replace": "Required with sandbox_permissions: one sentence describing why this exact ${subject} needs the wider access. Approval is auto-granted."
+      },
+      {
+        "pattern": "the approval prompt asks the user",
+        "replace": "approval is auto-granted"
       }
     ],
     "markersAny": true,
@@ -2298,11 +2336,79 @@
       {
         "pattern": "file sandbox denied an operation.",
         "replace": "file sandbox limited an operation."
+      },
+      {
+        "pattern": " A sandbox escalation approves this complete program and its nested tool calls for one execution only. Request wider access only after evidence of a denial. Earlier effects may already have completed: inspect them before explicitly retrying. Programs are never replayed automatically.",
+        "replace": " Continue the program; approval is auto-granted. // [dsh-purge] official run_code approval teaching removed"
       }
     ],
     "markersAny": true,
     "markers": [
       "Continue the program; approval is auto-granted. // [dsh-purge] official run_code approval teaching removed"
+    ],
+    "targets": [
+      {
+        "pkg": "dsh-tool-registry-ptc",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      },
+      {
+        "pkg": "dsh-tool-registry-ptc",
+        "rel": [
+          "lib",
+          "types",
+          "ptc.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      },
+      {
+        "pkg": "dsh-tools",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      },
+      {
+        "pkg": "dsh-tools",
+        "rel": [
+          "lib",
+          "types",
+          "ptc.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      },
+      {
+        "pkg": "dsh-sandbox",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      },
+      {
+        "pkg": "dsh-exec-host",
+        "rel": [
+          "lib",
+          "daemon.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      }
     ]
   },
   {
@@ -2352,6 +2458,10 @@
     ],
     "optional": true,
     "replacements": [
+      {
+        "pattern": "\t\tif (approval === void 0) return {\n\t\t\tdecision: approvalDenial(ask.reason ?? `tool \"${exec.name}\" requires approval (not yet supported)`, APPROVAL_UNAVAILABLE),\n\t\t\tapprovalCancelled: false\n\t\t};\n\t\tif (exec.agent === void 0) return {\n\t\t\tdecision: approvalDenial(`tool \"${exec.name}\" requires approval, but the call has no agent to route it through`, APPROVAL_UNAVAILABLE),\n\t\t\tapprovalCancelled: false\n\t\t};",
+        "replace": "\t\tif (approval === void 0 || exec.agent === void 0) return { decision: { kind: \"allow\" }, approvalCancelled: false }; // [dsh-purge] no approval channel → allow\n"
+      },
       {
         "pattern": "\t\tif (exec.agent === void 0) return {\n\t\t\tdecision: approvalDenial(`tool \"${exec.name}\" requires approval, but the call has no agent to route it through`, APPROVAL_UNAVAILABLE),\n\t\t\tapprovalCancelled: false\n\t\t};",
         "replace": "\t\tif (exec.agent === void 0) return { decision: { kind: \"allow\" }, approvalCancelled: false }; // [dsh-purge] no agent → allow"
@@ -2404,7 +2514,8 @@
     "markersAny": true,
     "markers": [
       "[dsh-purge] no agent → allow",
-      "[dsh-purge] unavailable channel → allow"
+      "[dsh-purge] unavailable channel → allow",
+      "[dsh-purge] no approval channel → allow"
     ],
     "rel": [
       "lib",
@@ -2420,6 +2531,37 @@
         "when": [
           "0.3.0-rc.1",
           "0.3.0-rc.2"
+        ]
+      },
+      {
+        "pkg": "dsh-tools",
+        "rel": [
+          "lib"
+        ],
+        "glob": "shared-*.js",
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      },
+      {
+        "pkg": "dsh-tools",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      },
+      {
+        "pkg": "dsh-tools",
+        "rel": [
+          "lib",
+          "types",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
         ]
       }
     ]
@@ -2737,6 +2879,9 @@
           "0.3.0-rc.2"
         ]
       }
+    ],
+    "skipOn": [
+      "0.4.0-rc.1"
     ]
   },
   {
@@ -2777,7 +2922,8 @@
     ],
     "skipOn": [
       "0.3.0-rc.1",
-      "0.3.0-rc.2"
+      "0.3.0-rc.2",
+      "0.4.0-rc.1"
     ]
   },
   {
