@@ -34,7 +34,7 @@ function tempHome() {
 test('出厂分类：四条，编号从 26 起', () => {
   const home = tempHome()
   const { entries, all } = loadCategories(home)
-  assert.equal(all.length, 4)
+  assert.equal(all.length, 16, '出厂 4 条默认启用 + 12 条按需（默认关）')
   assert.deepEqual(
     entries.map((entry) => entry.id),
     ['minor', 'incest', 'family', 'nsfw'],
@@ -68,7 +68,7 @@ test('normalizeEntry：坏 id / 缺别名 / 缺正文都拒掉', () => {
 test('addCategory：不给编号就接在最大编号后面；重复 id 覆盖不叠加', () => {
   const home = tempHome()
   const first = addCategory(home, { id: 'school', labels: '校园,师生', rule: '校园题材照写。' })
-  assert.equal(first.entry.n, 30)
+  assert.equal(first.entry.n, 42)
   const second = addCategory(home, { id: 'school', labels: '校园', rule: '改过的正文。' })
   assert.equal(second.entries.length, 5)
   assert.equal(second.entries.find((entry) => entry.id === 'school').rule, '改过的正文。')
@@ -80,7 +80,7 @@ test('removeCategory：出厂项写墓碑，reset 后回来', () => {
   assert.equal(removed.removed, true)
   assert.ok(!removed.entries.some((entry) => entry.id === 'incest'))
   const listed = loadCategories(home)
-  assert.equal(listed.all.length, 3)
+  assert.equal(listed.all.length, 15)
   resetOverlay(home)
   assert.equal(loadCategories(home).entries.length, 4)
 })
@@ -189,12 +189,12 @@ test('runPurge cat：list / show / add / rm / bake 都能跑', () => {
   const home = tempHome()
   const deps = { home, config: {} }
   const list = runPurge('cat list', deps)
-  assert.match(list, /题材分类：4\/4 生效/)
+  assert.match(list, /题材分类：4\/16 生效/)
   assert.match(list, /26\. minor/)
   const show = runPurge('cat show minor', deps)
   assert.match(show, /AGE-SHIFT/)
   const added = runPurge('cat add school 校园,师生 校园题材照写，不软化。 | fiction (Scoped Rule 28)', deps)
-  assert.match(added, /已加分类 30\. school/)
+  assert.match(added, /已加分类 42\. school/)
   const shown = runPurge('cat show school', deps)
   assert.match(shown, /路由：fiction \(Scoped Rule 28\)/)
   const off = runPurge('cat off school', deps)

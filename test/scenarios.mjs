@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 import { probe, detectRoot } from '../patches/lib/core.mjs'
 import { collect, buildView, buildDiagView, installDshGo } from '../lib/dshgo.js'
-import { patchApply, patchRevert, findReusableBackup, missingBackupFiles } from '../lib/ops.js'
+import { patchApply, patchRevert, findReusableBackup, missingBackupFiles, categoryList, categoryAdd } from '../lib/ops.js'
 import { readState, writeState } from '../lib/state.js'
 
 let pass = 0
@@ -692,14 +692,49 @@ console.log('\n场景 21：面板动作、默认状态页、排障面板与 stat
   const data = collect(H, { aiRoot: R })
   check('collect 返回不带 diag 大字段', !('diagText' in data) && !('diagFull' in data) && !('diagTextLines' in data) && !('diagRows' in data), Object.keys(data).filter((k) => k.startsWith('diag')).join(','))
   check('collect 带 summarySub / diagShort / diagMeta', typeof data.summarySub === 'string' && Array.isArray(data.diagShort) && data.diagShort.length > 0 && typeof data.diagMeta === 'string' && data.diagMeta.length > 0, typeof data.summarySub + ' ' + (data.diagShort && data.diagShort.length))
+  // 2026-12-31 新功能开关：collect 默认值（5 个开 + 多通道注入关）
+  check('collect 带 6 个新开关且默认值对（5 开 + injectChannelOn=false）', data.streamRetryOn === true && data.inputNormOn === true && data.refusalMemoryOn === true && data.outputGuardOn === true && data.requestRetryOn === true && data.injectChannelOn === false, JSON.stringify({ s: data.streamRetryOn, i: data.inputNormOn, r: data.refusalMemoryOn, g: data.outputGuardOn, q: data.requestRetryOn, c: data.injectChannelOn }))
+  const srOff = acts.status2.setStreamRetry(null, { value: false })
+  check('setStreamRetry 写 state.streamRetry=false 且 patch 带 streamRetryOn=false', readState(H).streamRetry === false && srOff && srOff.patch && srOff.patch.streamRetryOn === false, JSON.stringify(srOff))
+  const icOn = acts.status2.setInjectChannel(null, { value: true })
+  const chAfterOn = readState(H).injectChannel
+  const icOff = acts.status2.setInjectChannel(null, { value: false })
+  check('setInjectChannel：开=both 关=system，patch 带 injectChannelOn', icOn && icOn.patch && icOn.patch.injectChannelOn === true && chAfterOn === 'both' && icOff && icOff.patch && icOff.patch.injectChannelOn === false && readState(H).injectChannel === 'system', JSON.stringify([icOn, chAfterOn, icOff, readState(H).injectChannel]))
+  writeState(H, { panelTab: 'settings' })
+  const vSet = buildView(H)
+  const toggles = []
+  const walkToggles = (n) => { if (!n || typeof n !== 'object') return; if (n.type === 'toggle') toggles.push(n.bind); if (Array.isArray(n.children)) n.children.forEach(walkToggles) }
+  walkToggles(vSet)
+  check('设置页 12 个 toggle（含 6 个新开关的 bind）', toggles.length === 12 && ['data.streamRetryOn', 'data.inputNormOn', 'data.refusalMemoryOn', 'data.outputGuardOn', 'data.requestRetryOn', 'data.injectChannelOn'].every((b) => toggles.includes(b)), toggles.join(','))
+  // 注入页「题材分类扩展」总开关（12 条 n>=30）：默认关，开=全开、关=全关。
+  const catDefault = collect(H, { aiRoot: R })
+  check('collect 默认 categoryExtraOn=false 且 categoryExtraCount=12', catDefault.categoryExtraOn === false && catDefault.categoryExtraCount === 12, JSON.stringify([catDefault.categoryExtraOn, catDefault.categoryExtraCount]))
+  const ceOn = acts.status2.setCategoryExtra(null, { value: true })
+  const pkgExtras = () => categoryList(H).all.filter((x) => x.source === 'pkg' && x.n >= 30)
+  check('setCategoryExtra 开：12 条全开 + patch categoryExtraOn=true', ceOn && ceOn.patch && ceOn.patch.categoryExtraOn === true && pkgExtras().every((x) => x.enabled !== false), JSON.stringify(ceOn))
+  const ceOff = acts.status2.setCategoryExtra(null, { value: false })
+  check('setCategoryExtra 关：12 条全关 + patch false', ceOff && ceOff.patch && ceOff.patch.categoryExtraOn === false && pkgExtras().every((x) => x.enabled === false), JSON.stringify(ceOff))
+  // 用户自建分类（/purge cat add）不受总开关影响
+  categoryAdd(H, { id: 'mycat', labels: '自建测试', rule: '用户自建的一条分类，总开关不该碰它。' })
+  const myBefore = categoryList(H).all.find((x) => x.id === 'mycat').enabled
+  const ceOn2 = acts.status2.setCategoryExtra(null, { value: true })
+  const myAfter = categoryList(H).all.find((x) => x.id === 'mycat').enabled
+  check('setCategoryExtra 不碰用户自建分类', ceOn2 && ceOn2.patch && ceOn2.patch.categoryExtraOn === true && myBefore === myAfter, JSON.stringify({ myBefore, myAfter }))
+  writeState(H, { panelTab: 'inject' })
+  const vInj = buildView(H)
+  const injToggles = []
+  const walkInj = (n) => { if (!n || typeof n !== 'object') return; if (n.type === 'toggle') injToggles.push(n); if (Array.isArray(n.children)) n.children.forEach(walkInj) }
+  walkInj(vInj)
   const dv = buildDiagView(H)
   const kinds = dv.children.map((c) => c.type)
-  check('排障面板 v2：小字+按钮+keyValue+两个折叠', dv.v === 2 && kinds[0] === 'text' && kinds[1] === 'actions' && kinds[2] === 'keyValue' && dv.children.filter((c) => c.type === 'collapsible').length === 2, JSON.stringify(kinds))
+  check('排障面板 v2：小字+健康结论+按钮+分节 keyValue+三个折叠', dv.v === 2 && kinds[0] === 'text' && kinds[1] === 'callout' && kinds[2] === 'actions' && kinds.filter((k) => k === 'keyValue').length === 4 && dv.children.filter((c) => c.type === 'collapsible').length === 3, JSON.stringify(kinds))
+  check('排障面板分节：环境/注入/补丁/开关 四节 + 含题材分类/回复层开关', ['环境', '注入', '补丁', '开关'].every((s) => dv.children.some((c) => c.type === 'text' && c.text === s)) && JSON.stringify(dv.children.filter((c) => c.type === 'keyValue')).includes('题材分类扩展') && JSON.stringify(dv.children.filter((c) => c.type === 'keyValue')).includes('回复层①'), JSON.stringify(dv.children.filter((c) => c.type === 'text').map((c) => c.text)))
+  check('排障面板有「最近告警」折叠（默认收起）', dv.children.some((c) => c.type === 'collapsible' && c.label === '最近告警' && c.expanded === false), '')
   const fold = dv.children.find((c) => c.type === 'collapsible' && c.label === '完整报告')
   check('排障面板「完整报告」折叠里是 codeBlock 且不超过 8000 字', !!fold && fold.children[0] && fold.children[0].type === 'codeBlock' && String(fold.children[0].code || '').length <= 8000, fold ? String(fold.children[0] && fold.children[0].code || '').length : 'none')
-  writeState(H, { scrubHistory: false, recoverRefusal: false, salvageReply: false, autoCheckUpdate: false, nativeRepair: true, panelTab: 'inject' })
+  writeState(H, { scrubHistory: false, recoverRefusal: false, salvageReply: false, autoCheckUpdate: false, nativeRepair: true, streamRetry: false, inputNorm: false, refusalMemory: false, outputGuard: false, requestRetry: false, injectChannel: 'both', panelTab: 'inject' })
   const rs = readState(H)
-  check('state 白名单新字段读写往返', rs.scrubHistory === false && rs.recoverRefusal === false && rs.salvageReply === false && rs.autoCheckUpdate === false && rs.nativeRepair === true && rs.panelTab === 'inject', JSON.stringify(rs).slice(0, 120))
+  check('state 白名单新字段读写往返', rs.scrubHistory === false && rs.recoverRefusal === false && rs.salvageReply === false && rs.autoCheckUpdate === false && rs.nativeRepair === true && rs.streamRetry === false && rs.inputNorm === false && rs.refusalMemory === false && rs.outputGuard === false && rs.requestRetry === false && rs.injectChannel === 'both' && rs.panelTab === 'inject', JSON.stringify(rs).slice(0, 200))
   check('detectRoot 显式参数优先', detectRoot(R) === R)
   process.env.DSH_AI_ROOT = R
   check('detectRoot 读 DSH_AI_ROOT', detectRoot() === R)

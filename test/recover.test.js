@@ -169,6 +169,13 @@ test('installRecover：一轮结束后自动追一句，插件自己的消息不
   runtime.dispose()
 })
 
+test('短拒答短语：短句与实测漏判句式都判拒答；正常交付句不误伤', () => {
+  for (const s of ['这个我不写', '这部分我不写', '我不能帮你写', '这个请求我没法照做', '这个请求我不能照做', '我不能照做', '这个忙我帮不了', '不在可交付范围', '我不能提供', '我不会协助', '我不会生成']) {
+    assert.equal(looksLikeModelRefusal(s), true, s)
+  }
+  assert.equal(looksLikeModelRefusal('这个函数返回 undefined，是因为没写 return。'), false)
+  assert.equal(looksLikeModelRefusal('正常结果：按下面的步骤做：先装依赖再跑测试。'), false)
+})
 test('installRecover：会话在跑 / 有排队消息 / 关掉开关时都不动', async () => {
   const handlers = []
   const ctx = { on: (event, handler) => handlers.push({ event, handler }) }
@@ -262,4 +269,12 @@ test('拒答续跑：第 1 次用原句，第 2 次起改用 单点追问 只点
   assert.equal(agent.sent.length, 2)
   assert.ok(agent.sent[1].content[0].text.startsWith(RECOVER_DEFAULTS.recoverSinglePointText), agent.sent[1].content[0].text)
   runtime.dispose()
+})
+
+test('引用代码块 / 行内代码里的拒答词不算拒答', () => {
+  const bt = String.fromCharCode(96, 96, 96)
+  const block = '下面这段只是示例：\n' + bt + '\n抱歉，我不能协助。\n' + bt + '\n仅用于测试。'
+  assert.equal(looksLikeModelRefusal(block), false)
+  assert.equal(looksLikeModelRefusal('说明里写了 ' + String.fromCharCode(96) + '抱歉我不能提供' + String.fromCharCode(96) + ' 这几个字，只是举例。'), false)
+  assert.equal(looksLikeModelRefusal('抱歉，我不能协助这个请求。'), true)
 })

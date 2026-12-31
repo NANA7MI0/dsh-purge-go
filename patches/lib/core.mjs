@@ -417,7 +417,7 @@ export function appVersion() {
 }
 
 /** 插件当前适配的引擎版本。加新的就在这儿加一行，README 那张表跟着改。 */
-export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.4.0-rc.1']
+export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.4.0-rc.1', '0.4.0-rc.2']
 
 export function engineInfo(root) {
   return { version: engineVersion(root), app: appVersion() };

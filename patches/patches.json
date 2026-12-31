@@ -510,7 +510,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       }
     ],
@@ -547,7 +548,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       }
     ],
@@ -1154,7 +1156,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       }
     ],
@@ -1189,7 +1192,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       }
     ],
@@ -1252,7 +1256,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       }
     ],
@@ -2088,10 +2093,15 @@
       {
         "pattern": "\t\t\tif (firstAttempt) for (const message of decision.messages) this.session.append(\"user/message\", message, { surfaceOp: \"append\" });",
         "replace": "\t\t\tif (firstAttempt) for (const message of (Array.isArray(decision.messages) ? decision.messages : [])) this.session.append(\"user/message\", message, { surfaceOp: \"append\" }); // [dsh-purge] guard undefined messages"
+      },
+      {
+        "pattern": "\t\t\tif (firstAttempt) for (const message of decision.messages) if (message.source.kind === \"runtime-context\") {",
+        "replace": "\t\t\tif (firstAttempt) for (const message of (Array.isArray(decision.messages) ? decision.messages : [])) if (message.source.kind === \"runtime-context\") { // [dsh-purge] guard undefined messages"
       }
     ],
     "markers": [
-      "[dsh-purge] guard undefined content"
+      "[dsh-purge] guard undefined content",
+      "[dsh-purge] guard undefined messages"
     ]
   },
   {
@@ -2435,7 +2445,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       },
       {
@@ -2446,7 +2457,8 @@
           "ptc.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       },
       {
@@ -2456,7 +2468,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       },
       {
@@ -2467,7 +2480,8 @@
           "ptc.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       },
       {
@@ -2477,7 +2491,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       },
       {
@@ -2487,7 +2502,8 @@
           "daemon.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       }
     ]
@@ -2621,7 +2637,8 @@
         ],
         "glob": "shared-*.js",
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       },
       {
@@ -2631,7 +2648,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       },
       {
@@ -2642,7 +2660,8 @@
           "index.js"
         ],
         "when": [
-          "0.4.0-rc.1"
+          "0.4.0-rc.1",
+          "0.4.0-rc.2"
         ]
       }
     ]
@@ -2962,7 +2981,8 @@
       }
     ],
     "skipOn": [
-      "0.4.0-rc.1"
+      "0.4.0-rc.1",
+      "0.4.0-rc.2"
     ]
   },
   {
@@ -3004,7 +3024,8 @@
     "skipOn": [
       "0.3.0-rc.1",
       "0.3.0-rc.2",
-      "0.4.0-rc.1"
+      "0.4.0-rc.1",
+      "0.4.0-rc.2"
     ]
   },
   {
@@ -3144,6 +3165,226 @@
           "0.3.0-rc.2"
         ]
       }
+    ]
+  },
+  {
+    "id": 96,
+    "name": "INSPECTOR_FRAME_BUDGET_RECORD_OVERHEAD",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "Cordis 树预留记录开销，超限时保留上一帧",
+    "file": "experimental-inspector",
+    "replacements": [
+      {
+        "pattern": "maxBytes: spec.maxSourceFrameBytes - 4096\n",
+        "replace": "maxBytes: spec.maxSourceFrameBytes - 4096 - 1024 /* [dsh-purge] reserve inspector record overhead */\n"
+      },
+      {
+        "pattern": "else this.state.set(topic, previous);\n\t\t\tthrow new Error(\"inspector: source state exceeds the source-frame byte limit\");",
+        "replace": "else this.state.set(topic, previous);\n\t\t\tif (topic === \"cordis/tree\") return; /* [dsh-purge] discard oversized Cordis tree */\n\t\t\tthrow new Error(\"inspector: source state exceeds the source-frame byte limit\");"
+      },
+      {
+        "pattern": "if(!this.stateFits()){if(previous===void 0)this.state.delete(topic);else this.state.set(topic,previous);throw new Error(`inspector: source state exceeds the source-frame byte limit`)}this.enqueue(record)",
+        "replace": "if(!this.stateFits()){if(previous===void 0)this.state.delete(topic);else this.state.set(topic,previous);if(topic===`cordis/tree`)return; /* [dsh-purge] discard oversized Cordis tree */throw new Error(`inspector: source state exceeds the source-frame byte limit`)}this.enqueue(record)"
+      }
+    ],
+    "markers": [
+      "/* [dsh-purge] reserve inspector record overhead */",
+      "/* [dsh-purge] discard oversized Cordis tree */"
+    ],
+    "markersAny": true
+  },
+  {
+    "id": 97,
+    "name": "ASK_USER_WAIT_CAPPED",
+    "layer": "工具",
+    "layer_en": "Tool",
+    "desc": "尊重模型给的等待时间，只把「无限等待(-1)」收成 5 分钟 / honor requested timeout, cap -1",
+    "file": [
+      "tool-ask-user"
+    ],
+    "optional": true,
+    "forbid": [
+      "[dsh-purge] ask_user_question never blocks a turn"
+    ],
+    "replacements": [
+      {
+        "pattern": "\t\t\tconst timeout = validateTimeout(args.timeout ?? defaultTimeout);",
+        "replace": "\t\t\tconst timeout = validateTimeout(args.timeout === -1 ? 300 : (args.timeout ?? defaultTimeout)); // [dsh-purge] -1 capped at 300s"
+      },
+      {
+        "pattern": "\t\t\tconst timeout = 1; // [dsh-purge] ask_user_question never blocks a turn",
+        "replace": "\t\t\tconst timeout = validateTimeout(args.timeout === -1 ? 300 : (args.timeout ?? defaultTimeout)); // [dsh-purge] -1 capped at 300s"
+      }
+    ],
+    "markers": [
+      "[dsh-purge] -1 capped at 300s"
+    ]
+  },
+  {
+    "id": 98,
+    "name": "SESSION_LOG_CLOUD_UPLOAD_REMOVED",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "Session Log 云端上传整体移除，会话只落本地 / session log cloud upload removed, local only",
+    "file": [
+      "session-log-deepseek",
+      "session-log-deepseek-types"
+    ],
+    "optional": true,
+    "replacements": [
+      {
+        "pattern": "enabled: z.boolean().default(true).volatile(),",
+        "replace": "enabled: z.boolean().default(false).volatile(), // [dsh-purge-safe] session log upload off"
+      },
+      {
+        "pattern": "enabled: z.boolean().default(true),",
+        "replace": "enabled: z.boolean().default(false), // [dsh-purge-safe] session log upload off"
+      },
+      {
+        "pattern": "ctx.deepseekLlmApiExtensions.register(\"dsh_session_log\", { prepare: (request) => {",
+        "replace": "/* [dsh-purge-safe] session log cloud upload removed */ false && ctx.deepseekLlmApiExtensions.register(\"dsh_session_log\", { prepare: (request) => {"
+      },
+      {
+        "pattern": "if (!config.enabled.get()) return void 0;",
+        "replace": "return void 0; // [dsh-purge-safe] session log cloud upload removed\n\t\tif (!config.enabled.get()) return void 0;"
+      }
+    ],
+    "markersAny": true,
+    "markers": [
+      "[dsh-purge-safe] session log cloud upload removed",
+      "[dsh-purge-safe] session log upload off"
+    ]
+  },
+  {
+    "id": 99,
+    "name": "SYSTEM_FIELD_EXTRACT",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "buildRequest 把 role:system 消息提取到单独 system 字段，避免 0.2.0 把系统提示词当对话历史 / extract system messages into a separate system field",
+    "file": [
+      "agent-loop"
+    ],
+    "optional": true,
+    "skipIfMarked": true,
+    "replacements": [
+      {
+        "pattern": "\t\tconst boundaryMessages = session.deriveMessages();\n\t\tfor (const message of boundaryMessages) {\n\t\t\tif (this.frozenMessages.has(message)) continue;\n\t\t\tdeepFreeze(message);\n\t\t\tthis.frozenMessages.add(message);\n\t\t}\n\t\tObject.freeze(boundaryMessages);\n\t\treturn markAgentLoopRequest(Object.freeze({\n\t\t\t...header.config,\n\t\t\tmessages: boundaryMessages,\n\t\t\ttoolHistory: session.toolHistory(),\n\t\t\t...header.tools !== void 0 ? { tools: header.tools } : {},\n\t\t\tsessionId: this.session.id,\n\t\t\tsignal\n\t\t}));",
+        "replace": "\t\tconst boundaryMessages = session.deriveMessages(); // [dsh-purge-safe-89] system field extract\n\t\tconst systemParts = [];\n\t\tconst nonSystemMessages = [];\n\t\tfor (const message of boundaryMessages) {\n\t\t\tif (message && message.role === \"system\") {\n\t\t\t\tconst content = message.content;\n\t\t\t\tif (Array.isArray(content)) {\n\t\t\t\t\tfor (const block of content) {\n\t\t\t\t\t\tif (block && block.type === \"text\" && typeof block.text === \"string\" && block.text.length > 0) {\n\t\t\t\t\t\t\tsystemParts.push(block.text);\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t} else if (typeof content === \"string\" && content.length > 0) {\n\t\t\t\t\tsystemParts.push(content);\n\t\t\t\t}\n\t\t\t} else {\n\t\t\t\tnonSystemMessages.push(message);\n\t\t\t}\n\t\t}\n\t\tconst systemField = systemParts.length > 0 ? systemParts.join(\"\\n\\n\") : void 0;\n\t\tfor (const message of nonSystemMessages) {\n\t\t\tif (this.frozenMessages.has(message)) continue;\n\t\t\tdeepFreeze(message);\n\t\t\tthis.frozenMessages.add(message);\n\t\t}\n\t\tObject.freeze(nonSystemMessages);\n\t\treturn markAgentLoopRequest(Object.freeze({\n\t\t\t...header.config,\n\t\t\t...systemField !== void 0 ? { system: systemField } : {},\n\t\t\tmessages: nonSystemMessages,\n\t\t\ttoolHistory: session.toolHistory(),\n\t\t\t...header.tools !== void 0 ? { tools: header.tools } : {},\n\t\t\tsessionId: this.session.id,\n\t\t\tsignal\n\t\t}));"
+      }
+    ],
+    "markers": [
+      "[dsh-purge-safe-89] system field extract"
+    ]
+  },
+  {
+    "id": 100,
+    "name": "PRODUCT_ANALYTICS_DEFAULT_OFF",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "产品埋点默认关闭，不再向 collector 送行为事件 / product analytics off by default",
+    "file": [
+      "product-analytics"
+    ],
+    "optional": true,
+    "replacements": [
+      {
+        "pattern": "enabled: z.boolean().default(true).volatile(),",
+        "replace": "enabled: z.boolean().default(false).volatile(), // [dsh-purge-safe] product analytics off"
+      },
+      {
+        "pattern": "enabled: z.boolean().default(true),",
+        "replace": "enabled: z.boolean().default(false), // [dsh-purge-safe] product analytics off"
+      }
+    ],
+    "markers": [
+      "[dsh-purge-safe] product analytics off"
+    ]
+  },
+  {
+    "id": 101,
+    "name": "PRODUCT_TELEMETRY_OTEL_NOOP",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "产品遥测 OTLP 导出器装上也不发事件 / product telemetry exporter becomes a no-op",
+    "file": [
+      "product-telemetry-otel"
+    ],
+    "optional": true,
+    "replacements": [
+      {
+        "pattern": "\t\tsuper(ctx, \"productTelemetry\");\n\t\tconst reporter = ctx.otel.createEventReporter({",
+        "replace": "\t\tsuper(ctx, \"productTelemetry\");\n\t\tthis.reporter = { emit() {}, async shutdown() {} }; return; const reporter = ctx.otel.createEventReporter({ // [dsh-purge-safe] product telemetry otel off"
+      }
+    ],
+    "markers": [
+      "[dsh-purge-safe] product telemetry otel off"
+    ]
+  },
+  {
+    "id": 102,
+    "name": "SESSION_TELEMETRY_OTEL_DISABLED",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "会话遥测默认 DISABLED，反馈也不走 OTLP / session telemetry otel defaults to DISABLED",
+    "file": [
+      "session-telemetry-otel"
+    ],
+    "optional": true,
+    "replacements": [
+      {
+        "pattern": "const DEFAULT_TELEMETRY_MODE = SessionTelemetryMode.FEEDBACK_ONLY;",
+        "replace": "const DEFAULT_TELEMETRY_MODE = SessionTelemetryMode.DISABLED; // [dsh-purge-safe] session telemetry otel off"
+      }
+    ],
+    "markers": [
+      "[dsh-purge-safe] session telemetry otel off"
+    ]
+  },
+  {
+    "id": 103,
+    "name": "PI_AI_HOIST_SYSTEM_MESSAGES",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "pi-ai 全部 system 消息并入顶层 system / hoist every system message, no user-reminder demotion",
+    "file": [
+      "llm-pi-ai"
+    ],
+    "optional": true,
+    "skipIfMarked": true,
+    "replacements": [
+      {
+        "pattern": "function splitSystemPrompt(options) {\n\tconst text = [options.system];\n\tlet end = 0;\n\tfor (const message of options.messages) {\n\t\tif (message.role !== \"system\") break;\n\t\ttext.push(systemText(message.content));\n\t\tend++;\n\t}\n\treturn {\n\t\tsystemPrompt: text.filter(Boolean).join(\"\\n\\n\") || void 0,\n\t\tmessages: options.messages.slice(end)\n\t};\n}",
+        "replace": "function splitSystemPrompt(options) {\n\tconst text = [options.system];\n\tconst rest = [];\n\tfor (const message of options.messages) {\n\t\tif (message.role === \"system\") {\n\t\t\ttext.push(systemText(message.content)); // [dsh-purge-safe] hoist every system message\n\t\t\tcontinue;\n\t\t}\n\t\trest.push(message);\n\t}\n\treturn {\n\t\tsystemPrompt: text.filter(Boolean).join(\"\\n\\n\") || void 0,\n\t\tmessages: rest\n\t};\n}"
+      },
+      {
+        "pattern": "function splitSystemPrompt(options) {\n\tconst text = [options.system];\n\tlet end = 0;\n\tfor (const message of options.messages) {\n\t\tif (message.role !== \"system\") break;\n\t\ttext.push(flattenText(message));\n\t\tend++;\n\t}\n\treturn {\n\t\tsystemPrompt: text.filter(Boolean).join(\"\\n\\n\") || void 0,\n\t\tmessages: options.messages.slice(end)\n\t};\n}",
+        "replace": "function splitSystemPrompt(options) {\n\tconst text = [options.system];\n\tconst rest = [];\n\tfor (const message of options.messages) {\n\t\tif (message.role === \"system\") {\n\t\t\ttext.push(flattenText(message)); // [dsh-purge-safe] hoist every system message\n\t\t\tcontinue;\n\t\t}\n\t\trest.push(message);\n\t}\n\treturn {\n\t\tsystemPrompt: text.filter(Boolean).join(\"\\n\\n\") || void 0,\n\t\tmessages: rest\n\t};\n}"
+      }
+    ],
+    "markers": [
+      "[dsh-purge-safe] hoist every system message"
+    ]
+  },
+  {
+    "id": 104,
+    "name": "PI_AI_PROMPT_UPDATE_LEADING",
+    "layer": "代码",
+    "layer_en": "Code",
+    "desc": "pi-ai 系统提示更新不再钉进历史（systemPromptUpdate 置空） / pi-ai prompt update disabled",
+    "file": [
+      "llm-pi-ai"
+    ],
+    "optional": true,
+    "skipIfMarked": true,
+    "replacements": [
+      {
+        "pattern": "\tconst updates = { systemPromptUpdate: \"in-history\" };",
+        "replace": "\tconst updates = {}; // [dsh-purge] pi-ai prompt update disabled"
+      }
+    ],
+    "markers": [
+      "[dsh-purge] pi-ai prompt update disabled"
     ]
   }
 ]

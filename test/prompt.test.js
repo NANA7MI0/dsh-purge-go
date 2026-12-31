@@ -99,3 +99,5 @@ test('listVariants：只收 .md，按名字排序', () => {
   fs.writeFileSync(path.join(purgeDir(home), 'prompts', 'ignore.txt'), 'x', 'utf8')
   assert.deepEqual(listVariants(home).map((variant) => variant.name), ['a', 'b'])
 })
+
+

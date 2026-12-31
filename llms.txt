@@ -3,7 +3,6 @@
 > DeepSeek Harness（dsh-go 手机端）的开源本地插件（AGPL-3.0）。它做两件事：
 > ① 提示词注入——往 system prompt 里加一段用户可编辑的指令正文，可开关、可按模型选变体；
 > ② 引擎源码补丁——按补丁表对手机上的 dsh 引擎包做字符串替换，有备份、可还原。
-> 社区把这类插件叫作「破甲」——指的是它降低了交互层面的摩擦。
 > 这是给 AI 模型看的速查索引；人看的完整说明在 README.md。
 
 ## 给 AI 的安装指引（用户在自己的设备上要求安装时）
@@ -50,6 +49,7 @@
 - `/purge prompt show`、`/purge prompt hash`、`/purge prompt set <文件>`、`/purge prompt reset`
 - `/purge variant list|use|default|map`
 - `/purge cat list|show|on|off|rm|reset|bake|add`
+- `/purge validate`（本地评测探针）
 - `/purge audit [N] [--json]`（最近打补丁 / 还原补丁的操作记录，默认 20 条）、`/purge doctor`（一次体检：注入层 / 正文 / 变体 / 补丁 N/M / 引擎版本 / 快照 / 最近操作）
 - `/purge scrub show|on|off`、`/purge home`
 
@@ -60,7 +60,7 @@
 - 补丁页：明细默认收起，按状态分两个折叠：已应用 N 条 / 不适用 M 条（有未生效项时叫 未生效 M 条）；下面第三个折叠「最近操作记录」（ops-audit.jsonl 最近 6 条）。
 - 注入页：说明与层级表也收在折叠里。
 - 另有一个独立面板「排障输出」（id diag）：显示 purge_status 同源文本（不经过模型）；顶部「刷新」「复制全文」按钮；短摘要 keyValue + 折叠（最近操作记录 / 完整报告）；设置页底部「打开排障输出」按钮可跳转。
-- 设置页：6 个原生开关（state.json；除「修复插件找不到提示」nativeRepair 默认关外，其余默认都开）——自动重打补丁（autoReapply）、历史清洗（scrubHistory）、拒答续跑（recoverRefusal）、截断回复打捞（salvageReply）、自动检查更新（autoCheckUpdate）、修复插件找不到提示（nativeRepair，默认关：App「全部功能 → 插件 → 破甲」里显示「原生面板有误 / 插件已停用或找不到 /runtime/purge-alert」时打开，启动时多等桥接、多次补注册并定时刷新；开启后需要上滑划掉 App 再打开才会生效）。iOS 不显示这一页。
+- 设置页：12 个原生开关（state.json；除「修复插件找不到提示」nativeRepair 与「多通道注入」injectChannel 默认关外，其余默认都开）——自动重打补丁（autoReapply）、历史清洗（scrubHistory）、拒答续跑（recoverRefusal）、截断回复打捞（salvageReply）、自动检查更新（autoCheckUpdate）、修复插件找不到提示（nativeRepair，默认关）、流式拒答拦截（streamRetry）、输入归一化（inputNorm）、拒答记忆升档（refusalMemory）、出口守卫（outputGuard）、失败自动重试（requestRetry）、多通道注入（injectChannel，默认关：面板开 = both、关 = system，user / auto 手改 state.json）。iOS 不显示这一页。
 
 ## 排障要点
 

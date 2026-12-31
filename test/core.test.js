@@ -458,6 +458,19 @@ test('真实补丁表：when 数组 / skipOn / 0.2 不误伤 / rc1 与 rc2 目�
     }
   }
 
+  // 2b) 含 0.4.x 的 when：同样要覆盖全部 0.4.x（0.4.0-rc.1 与 0.4.0-rc.2 锚点一致，漏一个就有一版掉回 fallback）
+  const v04 = engines.filter((v) => v.startsWith('0.4.'))
+  for (const p of table) {
+    for (const t of p.targets || []) {
+      if (!Array.isArray(t.when)) continue
+      if (!t.when.some((v) => v.startsWith('0.4.'))) continue
+      for (const v of v04.filter((x) => !t.when.includes(x))) {
+        const excused = p.fallback === false || (p.skipOn || []).includes(v)
+        assert.ok(excused, '#' + p.id + ' 的 target when 漏了 ' + v + '，既没 fallback:false 也没 skipOn')
+      }
+    }
+  }
+
   // 3) 标了 fallback:false、又没有 0.2 显式目标的补丁，在 0.2 上不许落任何目标
   for (const p of table) {
     if (!Array.isArray(p.targets) || p.fallback !== false) continue
@@ -488,26 +501,29 @@ test('真实补丁表：when 数组 / skipOn / 0.2 不误伤 / rc1 与 rc2 目�
   assert.ok(targetsOf(byId.get(55), pkgs, '0.2.2-rc.1').length > 0, '#55 在 0.2 有显式目标')
 })
 
-test('0.4.0-rc.1：新目标包与 skipOn 生效', () => {
+test('0.4.0-rc.1 / 0.4.0-rc.2：新目标包与 skipOn 生效', () => {
   const table = loadPatches(path.join(HERE, '..', 'patches', 'patches.json'))
   const byId = new Map(table.map((p) => [p.id, p]))
   const pkgs = [...new Set(table.flatMap((p) => [
     ...((p.targets || []).map((t) => t.pkg).filter(Boolean)),
     ...(Array.isArray(p.file) ? p.file : [p.file]).filter(Boolean).flatMap((f) => [f, 'dsh-' + String(f).replace(/_/g, '-')]),
   ]))]
-  for (const id of [13, 14, 35]) {
-    assert.ok(targetsOf(byId.get(id), pkgs, '0.4.0-rc.1').some((t) => t.pkg === 'dsh-sandbox'), '#' + id + ' 应落到 dsh-sandbox')
+  for (const ver of ['0.4.0-rc.1', '0.4.0-rc.2']) {
+    for (const id of [13, 14, 35]) {
+      assert.ok(targetsOf(byId.get(id), pkgs, ver).some((t) => t.pkg === 'dsh-sandbox'), '#' + id + ' 应落到 dsh-sandbox（' + ver + '）')
+    }
+    const t60 = targetsOf(byId.get(60), pkgs, ver).map((t) => t.pkg + '/' + t.rel.join('/'))
+    for (const want of ['dsh-tool-registry-ptc/lib/index.js', 'dsh-tools/lib/index.js', 'dsh-sandbox/lib/index.js', 'dsh-exec-host/lib/daemon.js']) {
+      assert.ok(t60.includes(want), '#60 应覆盖 ' + want + '（' + ver + '）')
+    }
+    assert.ok(targetsOf(byId.get(62), pkgs, ver).some((t) => t.pkg === 'dsh-tools'), '#62 应覆盖 dsh-tools（' + ver + '）')
+    assert.ok(byId.get(87).skipOn.includes(ver) && byId.get(88).skipOn.includes(ver), '#87/#88 要在 ' + ver + ' 跳过')
+    assert.ok(targetsOf(byId.get(36), pkgs, ver).some((t) => t.pkg === 'dsh-sandbox'), '#36 应覆盖 dsh-sandbox（' + ver + '）')
+    assert.ok(targetsOf(byId.get(96), pkgs, ver).some((t) => t.pkg === 'dsh-experimental-inspector'), '#96 应覆盖 dsh-experimental-inspector（' + ver + '）')
   }
-  const t60 = targetsOf(byId.get(60), pkgs, '0.4.0-rc.1').map((t) => t.pkg + '/' + t.rel.join('/'))
-  for (const want of ['dsh-tool-registry-ptc/lib/index.js', 'dsh-tools/lib/index.js', 'dsh-sandbox/lib/index.js', 'dsh-exec-host/lib/daemon.js']) {
-    assert.ok(t60.includes(want), '#60 应覆盖 ' + want)
-  }
-  assert.ok(targetsOf(byId.get(62), pkgs, '0.4.0-rc.1').some((t) => t.pkg === 'dsh-tools'), '#62 应覆盖 dsh-tools')
-  assert.ok(byId.get(87).skipOn.includes('0.4.0-rc.1') && byId.get(88).skipOn.includes('0.4.0-rc.1'))
   // 0.3 上 dsh-sandbox 包也存在，但它没有 0.4 的锚点；这些补丁在 0.3 上不能把 dsh-sandbox 算成目标
   for (const id of [13, 14, 34, 35]) {
     assert.ok(!targetsOf(byId.get(id), pkgs, '0.3.0-rc.2').some((t) => t.pkg === 'dsh-sandbox'), '#' + id + ' 在 0.3 不应落到 dsh-sandbox')
   }
-  assert.ok(targetsOf(byId.get(36), pkgs, '0.4.0-rc.1').some((t) => t.pkg === 'dsh-sandbox'), '#36 应覆盖 dsh-sandbox（0.4）')
   assert.ok(!targetsOf(byId.get(36), pkgs, '0.3.0-rc.2').some((t) => t.pkg === 'dsh-sandbox'), '#36 在 0.3 不应落到 dsh-sandbox')
 })

@@ -1,7 +1,7 @@
 dsh-purge-go
 ============
 
-本发行版合并了三部分来源不同的内容：
+本发行版合并了四部分来源不同的内容：
 
 1. lib/、assets/、skills/redteam/、presets/redteam/ —— 提示词注入层
    来自 LanJinGod/dsh-purge-go
@@ -14,9 +14,20 @@ dsh-purge-go
    https://github.com/kingcharleslzy-ai/dsh-purge
    社区版作者：小杨 / YuJunZhiXue（上游 YuJunZhiXue/dsh-purge 已不可访问）
    Copyright (c) 2026 小杨。MIT。
-   本次导出基于 v1.6.93。社区版 lib/patches/ 里是 83 条（27 提示词 + 44 代码 + 9 工具 + 3 其他）；较早的 2200176074 转发版是 86 条；本仓库 87 条 = 86 + 补入的 #91。差额的 3 条是 layer 标为「0.1.5 兼容」和「0.2.0 兼容」的条目，社区版已并入其他分组。
+   本次导出基于 v1.6.93。社区版 lib/patches/ 里是 83 条（27 提示词 + 44 代码 + 9 工具 + 3 其他）；较早的 2200176074 转发版是 86 条；导出时 87 条 = 86 + 补入的 #91（差额的 3 条是 layer 标为「0.1.5 兼容」和「0.2.0 兼容」的条目，社区版已并入其他分组）。本仓库此后又新增/移植了 #94–#96（见 README 的「这两层各自的来源」）与第 3 节的 #97–#104，现共 96 条。
 
-3. 其余部分 —— dsh-go 适配层
+3. patches/patches.json 中新增的第 96–104 条（2026-12-31 合并；#94–#95 见 README 的来源说明）
+   · #96 INSPECTOR_FRAME_BUDGET_RECORD_OVERHEAD：来自 kingcharleslzy-ai/dsh-purge v1.9.11 第 95 条（MIT）
+   · #97 ASK_USER_WAIT_CAPPED：来自 kingcharleslzy-ai/dsh-purge v1.9.11（MIT）
+   · #98–#103（SESSION_LOG_CLOUD_UPLOAD_REMOVED、SYSTEM_FIELD_EXTRACT、PRODUCT_ANALYTICS_DEFAULT_OFF、
+     PRODUCT_TELEMETRY_OTEL_NOOP、SESSION_TELEMETRY_OTEL_DISABLED、PI_AI_HOIST_SYSTEM_MESSAGES）：
+     来自 CallMeGuLab/dsh-purge-safe v3.0.0
+     https://github.com/CallMeGuLab/dsh-purge-safe
+     Copyright 2026 dsh-purge-safe。Apache-2.0。
+     修改过的替换保留了原注释标记 [dsh-purge-safe]。
+   · #104 PI_AI_PROMPT_UPDATE_LEADING：本仓库自写。
+
+4. 其余部分 —— dsh-go 适配层
    patches/purge-patch.mjs（probe / apply / restore 执行器）、cordis.patch.yml、
    package.json、README.md、打包脚本。
    Copyright (c) 2026 NANA7MI0。
@@ -27,7 +38,7 @@ dsh-purge-go
 整个仓库以 AGPL-3.0 发布，见 LICENSE。
 
 原因：第 1 部分（注入层）是 AGPL-3.0，按该许可证的传染性，整仓随之适用 AGPL-3.0。
-第 2、3 部分本身是 MIT（补丁定义）与 MIT（适配层），但在本仓库中一并按 AGPL-3.0 分发。
+第 2、4 部分本身是 MIT（补丁定义）与 MIT（适配层）；第 3 部分是 MIT（#96、#97）、Apache-2.0（#98–#103，保留 NOTICE 与署名）与本仓库自写（#104）的补丁定义——这些在本仓库中一并按 AGPL-3.0 分发。
 如果你只需要补丁层，那部分是独立编写的数据与执行器，可以单独取用。
 
 仓库归属

@@ -68,7 +68,13 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
   }
   assert.deepEqual(record.events.map((entry) => entry.event).sort(), [
     'agent/pre-step',
+    'agent/pre-step',
+    'agent/request-error',
     'agent/status',
+    'agent/status',
+    'llm/stream',
+    'llm/stream',
+    'session/event',
     'session/event',
     'system-prompt/assemble',
   ])
@@ -103,8 +109,9 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
 
   // 拒答续跑要真的挂上：pre-step 一个，status 一个。
   // （原来的地区门已删除——它与破甲的定位相反，且会全局生效、把攻击类任务的回答清空。）
+  // pre-step 两个：mnemon strip + 多通道注入（输入归一化改到 llm/stream，不再挂 pre-step）。
   const preSteps = record.events.filter((entry) => entry.event === 'agent/pre-step')
-  assert.equal(preSteps.length, 1)
+  assert.equal(preSteps.length, 2)
   assert.equal(record.events.some((entry) => entry.event === 'agent/status'), true)
 })
 
