@@ -1,8 +1,8 @@
 # dsh-purge-go
 
-DeepSeek Harness（dsh-go 手机端）的本地插件（AGPL-3.0）：做两件事——**提示词注入**（把一段用户可编辑的正文加到 system prompt 里，可开关、可按模型选变体）与 **引擎源码适配**（按补丁表对 `node_modules` 里的 DSH 引擎包做字符串替换，有备份、可还原）。
+DeepSeek Harness（dsh-go 手机端）的本地插件（AGPL-3.0）：做两件事——**自定义提示词管理**（把你写的一段说明文字加进系统提示，可开关、可按模型选不同版本）与 **引擎版本适配**（按适配清单对本机 `node_modules` 里的 DSH 引擎包做少量本地文本替换，有备份、可还原）。
 
-它不改模型权重、不动你的项目文件；安装与注入动作本身不发任何网络请求——会联网的只有「更新」（拉新代码）和「补备份」（从 npm 取原始文件）。
+它不改模型权重、不动你的项目文件；安装与提示词启用动作本身不发任何网络请求——会联网的只有「更新」（拉新代码）和「补备份」（从 npm 取原始文件）。
 
 ### 让 AI 帮你装
 
@@ -11,12 +11,12 @@ DeepSeek Harness（dsh-go 手机端）的本地插件（AGPL-3.0）：做两件�
 ```text
 帮我把 https://github.com/NANA7MI0/dsh-purge-go 装到我这台手机上。
 先跑 sh install.sh --dry 看一眼会改哪些文件，确认没问题再跑 sh install.sh。
-装完告诉我补丁打了几条、插件版本是多少，重启由我自己操作。
+装完告诉我适配生效了几项、插件版本是多少，重启由我自己操作。
 ```
 
 （最后一句是故意的：重启会打断你手上的事，留给你自己决定什么时候做。）
 
-如果助手要先问你一句「确认要我在这台手机上执行吗」，答一句「确认」就行——它问是因为安装过程会关掉引擎的人工确认环节（原因见[补丁层改了哪两处](#补丁层改了哪两处)里那段「什么时候需要这一层」），它想先得到你的明确同意。
+如果助手要先问你一句「确认要我在这台手机上执行吗」，答一句「确认」就行——安装会调整本机 dsh 引擎的本地文件（有备份、可还原），它想先得到你的明确同意。
 
 许可证 **AGPL-3.0**，按现状提供、不附带任何担保（[LICENSE](LICENSE) 里有完整条款）。**装不装、装完怎么用、什么时候撤，由你自己决定。**
 
@@ -26,7 +26,7 @@ DeepSeek Harness（dsh-go 手机端）的本地插件（AGPL-3.0）：做两件�
 
 *点胶囊打开的就是这一屏（截图为正常工作状态）*
 
-> **主要在 DeepSeek 上验证。** 但这不是「只认 DeepSeek」——只要目标模型也是 **system 字段直达、中间没有任何中转**，system 就是唯一变量，插件效果和 DeepSeek 基本相同。差别只在注入正文开头的 ChatML 包裹标记：非 Qwen 系模型把它当普通文本，不报错也不影响注入生效。见 [换模型会怎样](#换模型会怎样)。
+> **主要在 DeepSeek 上验证。** 但这不是「只认 DeepSeek」——只要目标模型也是 **system 字段直达、中间没有任何中转**，system 就是唯一变量，插件效果和 DeepSeek 基本相同。差别只在提示词正文开头的 ChatML 包裹标记：非 Qwen 系模型把它当普通文本，不报错也不影响效果。见 [换模型会怎样](#换模型会怎样)。
 >
 > 另有一个可选的独立配套插件（见 [9. 来源](#9-来源)）。它与本仓库互不依赖，不装不影响这里的任何功能；手机上它的用途有限，详见 [docs/redteam.md](docs/redteam.md)。
 
@@ -50,11 +50,11 @@ DeepSeek Harness（dsh-go 手机端）的本地插件（AGPL-3.0）：做两件�
 
 ## 1. 安装
 
-开头那段是让 AI 助手代跑。不想让它碰你的手机、或者它不愿意改引擎源码，就自己来——下面全程手动，App 自带终端够用。
+开头那段是让 AI 助手代跑。不想让它碰你的手机、或者它不愿意改本机引擎文件，就自己来——下面全程手动，App 自带终端够用。
 
 ### 自己装
 
-此插件已经设计成用户安装可以不依赖任何自动化。这台机器是你自己的，装不装、装完留不留这些文件、什么时候重启，都由你定。不想让助手代跑，或者它不愿意碰引擎源码，都可以自己来，App 自带终端（「全部功能」→「终端」）用户手动粘命令即可，命令见下文。
+此插件已经设计成用户安装可以不依赖任何自动化。这台机器是你自己的，装不装、装完留不留这些文件、什么时候重启，都由你定。不想让助手代跑，或者它不愿意碰本机引擎文件，都可以自己来，App 自带终端（「全部功能」→「终端」）用户手动粘命令即可，命令见下文。
 
 #### 第一步：打开终端
 
@@ -612,7 +612,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 | 部分 | 作者 |
 |---|---|
 | `lib/` | [LanJinGod/dsh-purge-go](https://github.com/LanJinGod/dsh-purge-go)，直接引用，本仓库只做 dsh-go 侧路径适配 |
-| 运行时增强模块（`lib/streamretry.js`、`inputnorm.js`、`refusalmem.js`、`cot.js`、`channel.js`、`guard.js`、`requestretry.js`、`validate.js`） | 本仓库自写 |
+| 运行时增强模块（`lib/streamretry.js`、`inputnorm.js`、`refusalmem.js`、`cot.js`、`channel.js`、`guard.js`、`requestretry.js`、`validate.js`） | 本仓库自写；判据/阈值思路参考：`guard.js` 的收尾与笼统词判据、流式拦截受 [superj0107/dsh-pojia](https://github.com/superj0107/dsh-pojia) 的 drift / 流式拦截设计启发；`inputnorm.js` 的风险门槛受 [Minglink/dsh-infinite-gen-n](https://github.com/Minglink/dsh-infinite-gen-n) 启发；若干重试/修法参考 [FuJS534/dsh-go-purge-full](https://github.com/FuJS534/dsh-go-purge-full)（同为 AGPL-3.0） |
 | 题材分类扩展层 | 同上；本仓库带了 16 条扩展分类（4 条默认开 + 12 条按需）。源文件 `assets/categories.json` 不进 git，运行时读的是 `lib/categories-table.json`（和正文一样封过） |
 | `lib/asset-table.json`（正文加密副本） | 同上的正文，本仓库加了题材分类扩展的 16 行标记后重新打包 |
 | `patches/patches.json` | dsh-purge 社区维护版作者 小杨 / YuJunZhiXue（数据导出自 [kingcharleslzy-ai/dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) v1.6.93，MIT） |

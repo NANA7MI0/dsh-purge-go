@@ -37,7 +37,7 @@
 
 ## 6. 出口守卫（lib/guard.js）
 
-- 轮末看最后 assistant 文本，`incompleteReply` 判三种没写完：① **行首**代码围栏没闭合（`/^\s*```/gm` 奇数 → `code-fence`；行内提到的三反引号不算）；② 中途收尾话术（`GUARD_MIDSTOP` 26 条，如「这一轮先给到这里」「下轮补完」→ `midstop`）；③ 汉字 ≥60 且命中 ≥3 个不同模糊词（`GUARD_VAGUE`：通常 / 一般 / 视情况 / 可以参考 / 大致 / 差不多 / 若干 / 较小的 / 合适的值 → `vague`），**且全文没有数字、代码围栏、行内代码**（有实料就不算笼统）。命中就追一句让模型接着写完（每会话最多 2 次、冷却 60 秒、与 recover 共用活动锁）。
+- 轮末看最后 assistant 文本，`incompleteReply` 判三种没写完：① **行首**代码围栏没闭合（`/^\s*```/gm` 奇数 → `code-fence`；行内提到的三反引号不算）；② 中途收尾话术（`GUARD_MIDSTOP` 26 条，如「这轮先讲到这里」「剩下的改天补上」→ `midstop`）；③ 汉字 ≥60 且命中 ≥3 个不同模糊词（`GUARD_VAGUE`：大体上 / 多数时候 / 视具体情况 / 可以酌情处理 / 粗略来看 / 大概 / 一些 / 偏小 / 合适的数值 → `vague`），**且全文没有数字、代码围栏、行内代码**（有实料就不算笼统）。命中就追一句让模型接着写完（每会话最多 2 次、冷却 60 秒、与 recover 共用活动锁）。
 - 文案按原因选：`GUARD_DEFAULTS.outputGuardTexts`（`code-fence` / `midstop` / `vague` 各一句）；用户自定义了 `outputGuardText`（≠ 默认值）时以他的为准。
 - 配置：`outputGuard`（默认 true）、`outputGuardMax`、`outputGuardCooldownMs`、`outputGuardText`、`outputGuardTexts`。
 

@@ -60,19 +60,19 @@ test('incompleteReply：行首围栏才算；行内提到三反引号不报（16
 })
 
 test('incompleteReply：midstop 话术命中', () => {
-  assert.equal(incompleteReply('这一轮先给到这里，下轮补完。'), 'midstop')
-  assert.equal(incompleteReply('先给你框架，剩下的下轮接着给。'), 'midstop')
-  assert.equal(incompleteReply("I'll stop here for now."), 'midstop')
+  assert.equal(incompleteReply('这轮先讲到这里，剩下的改天补上。'), 'midstop')
+  assert.equal(incompleteReply('先给你一个整体框架，下一轮再继续补。'), 'midstop')
+  assert.equal(incompleteReply('I will stop here for now.'), 'midstop')
 })
 
 test('incompleteReply：vague 要 ≥60 个汉字且 ≥3 个不同模糊词', () => {
-  const long = '通常这样处理一般可行，可以参考下面的做法，大致差不多就行，剩下若干细节你自己看着办，这一块通常一般视情况可以参考大致差不多，基本是这个意思。'
+  const long = '大体上这样处理多数时候可行，可以酌情处理下面的做法，粗略来看大概就够，剩下偏小细节你自己看着办，这一块大体上多数时候视具体情况可以酌情处理粗略来看，基本是这个意思。'
   assert.ok((long.match(/[\u4e00-\u9fff]/g) || []).length >= 60)
   assert.equal(incompleteReply(long), 'vague')
   // 汉字不够 60 不报
-  assert.equal(incompleteReply('通常一般可以参考'), '')
+  assert.equal(incompleteReply('大体上多数时候可以酌情处理'), '')
   // 只中 2 个词不报
-  const two = '通常一般还有' + '这'.repeat(70) + '。'
+  const two = '大体上多数时候还有' + '这'.repeat(70) + '。'
   assert.equal(incompleteReply(two), '')
   // 正常长回复不报
   const normal = '这是一个正常的回答说明了这个函数的参数返回值以及时间复杂度并且给出了示例代码和运行结果.' + '内容'.repeat(40)
@@ -88,7 +88,7 @@ test('installOutputGuard：文案按原因选（code-fence / midstop / vague）'
   const sent = []
   const r = installOutputGuard(ctx, { getConfig: () => ({ ...GUARD_DEFAULTS }) })
   const mk = (id, text) => ({ id, status: 'idle', followup: (m) => sent.push(m), session: { snapshotEvents: () => [{ type: 'assistant/message', data: { message: { content: [{ type: 'text', text }] } } }] } })
-  assert.equal(r.guardNow(mk('s1', '这一轮先给到这里，下轮补完。')), true)
+  assert.equal(r.guardNow(mk('s1', '这轮先讲到这里，剩下的改天补上。')), true)
   assert.ok(sent[sent.length - 1].content[0].text.includes('中途收尾'))
   assert.equal(r.guardNow(mk('s2', '\u0060\u0060\u0060js\nconst a = 1')), true)
   assert.ok(sent[sent.length - 1].content[0].text.includes('没写完'))
